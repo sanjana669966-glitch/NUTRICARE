@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 460" role="img" aria-label="Doctor and healthy food illustration">
+<defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#dcfce7"/><stop offset="1" stop-color="#bbf7d0"/></linearGradient></defs>
+<rect width="640" height="460" rx="36" fill="url(#b)"/>
+<circle cx="90" cy="70" r="70" fill="#ffffff" opacity=".45"/><circle cx="570" cy="390" r="110" fill="#ffffff" opacity=".35"/>
+<rect x="120" y="70" width="400" height="320" rx="28" fill="#fff" opacity=".92"/>
+<circle cx="320" cy="180" r="66" fill="#dcfce7"/><path d="M275 168c0-30 20-52 45-52s45 22 45 52c0 8-4 12-10 12h-70c-6 0-10-4-10-12z" fill="#15803d"/>
+<circle cx="320" cy="170" r="27" fill="#f7d9bb"/><path d="M293 155c3-20 17-28 27-28s25 8 27 28c-6-9-15-13-27-13s-21 4-27 13z" fill="#166534"/>
+<path d="M262 300c4-52 27-78 58-78s54 26 58 78z" fill="#fff" stroke="#86efac" stroke-width="4"/>
+<path d="M320 224v76" stroke="#86efac" stroke-width="4"/><path d="M300 260h40" stroke="#86efac" stroke-width="4"/>
+<circle cx="236" cy="342" r="30" fill="#f97316"/><path d="M236 312c-16 6-24 18-24 30s8 24 24 30c16-6 24-18 24-30s-8-24-24-30z" fill="#fb923c"/>
+<path d="M404 342c0-17 14-30 30-30s30 13 30 30-14 30-30 30-30-13-30-30z" fill="#22c55e"/><path d="M434 308c4-12 12-18 24-20-2 12-10 20-24 20z" fill="#166534"/>
+<circle cx="510" cy="120" r="18" fill="#facc15"/><circle cx="540" cy="160" r="10" fill="#f87171"/>
+</svg>

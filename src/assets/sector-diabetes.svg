@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" role="img" aria-label="Blood sugar awareness illustration">
+<defs><linearGradient id="g5" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f5f3ff"/><stop offset="1" stop-color="#ddd6fe"/></linearGradient></defs>
+<rect width="480" height="320" rx="26" fill="url(#g5)"/><circle cx="400" cy="260" r="80" fill="#fff" opacity=".45"/>
+<rect x="125" y="45" width="230" height="230" rx="30" fill="#fff" stroke="#c4b5fd" stroke-width="5"/>
+<path d="M240 75v30M240 215v30M155 160h30M295 160h30M180 100l21 21M279 199l21 21M300 100l-21 21M201 199l-21 21" stroke="#a78bfa" stroke-width="6" stroke-linecap="round"/>
+<circle cx="240" cy="160" r="52" fill="#ede9fe"/><path d="M218 160h44M240 138v44" stroke="#7c3aed" stroke-width="9" stroke-linecap="round"/>
+<path d="M352 96h36l-12 44h18l-30 62 6-46h-18z" fill="#fbbf24"/>
+</svg>

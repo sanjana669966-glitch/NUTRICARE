@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" role="img" aria-label="Balanced healthy meal illustration">
+<defs><linearGradient id="g3" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fffbeb"/><stop offset="1" stop-color="#fde68a"/></linearGradient></defs>
+<rect width="480" height="320" rx="26" fill="url(#g3)"/><circle cx="390" cy="70" r="70" fill="#fff" opacity=".45"/>
+<circle cx="230" cy="160" r="112" fill="#fff"/><circle cx="230" cy="160" r="86" fill="#fef3c7" stroke="#fcd34d" stroke-width="5"/>
+<path d="M230 74v172M144 160h172" stroke="#fcd34d" stroke-width="4"/>
+<circle cx="185" cy="115" r="30" fill="#4ade80"/><circle cx="278" cy="115" r="30" fill="#f97316"/><circle cx="185" cy="207" r="30" fill="#facc15"/><circle cx="278" cy="207" r="30" fill="#22c55e"/>
+<circle cx="230" cy="160" r="25" fill="#fff" stroke="#fbbf24" stroke-width="4"/>
+</svg>

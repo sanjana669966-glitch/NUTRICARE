@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#15803d" />
+    <meta name="description" content="NUTRICARE - Your Health, Your Nutrition, Your Care. Health and nutrition awareness in five Indian languages." />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="NUTRICARE" />
+    <meta name="format-detection" content="telephone=no" />
+    <title>NUTRICARE - Your Health, Your Nutrition, Your Care</title>
+
+    <!-- GitHub Pages has no server rewrite. 404.html sends deep links back here as ?/route. -->
+    <script>
+      (function () {
+        var search = window.location.search;
+        if (!search || search.charAt(1) !== '/') return;
+        var parts = search.slice(1).split('&');
+        var route = parts.shift().slice(1).replace(/~and~/g, '&').replace(/~question~/g, '?');
+        var query = parts.map(function (part) {
+          return part.replace(/~and~/g, '&').replace(/~question~/g, '?');
+        }).join('&');
+        var base = window.location.pathname.replace(/\/$/, '');
+        var url = base + '/' + route + (query ? '?' + query : '') + window.location.hash;
+        window.history.replaceState(null, document.title, url);
+      })();
+    </script>
+
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans+Kannada:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

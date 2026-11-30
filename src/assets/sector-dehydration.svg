@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" role="img" aria-label="Hydration and water illustration">
+<defs><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#eff6ff"/><stop offset="1" stop-color="#bae6fd"/></linearGradient></defs>
+<rect width="480" height="320" rx="26" fill="url(#g2)"/><circle cx="80" cy="60" r="60" fill="#fff" opacity=".5"/>
+<path d="M240 52c42 56 70 88 70 126a70 70 0 11-140 0c0-38 28-70 70-126z" fill="#fff" opacity=".95"/>
+<path d="M240 92c30 42 50 68 50 92a50 50 0 11-100 0c0-24 20-50 50-92z" fill="#38bdf8"/>
+<path d="M212 190c8 18 22 8 28 22" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round" opacity=".8"/>
+<circle cx="355" cy="105" r="25" fill="#fbbf24"/><path d="M355 72v-14M355 152v-14M322 105h-14M402 105h-14" stroke="#f59e0b" stroke-width="6" stroke-linecap="round"/>
+<circle cx="115" cy="230" r="34" fill="#4ade80"/><path d="M115 196c-20 8-30 20-30 34s10 26 30 34c20-8 30-20 30-34s-10-26-30-34z" fill="#22c55e"/>
+</svg>

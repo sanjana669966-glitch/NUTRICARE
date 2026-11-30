@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NUTRICARE</title>
+    <script>
+      // GitHub Pages serves this file for unknown routes. Send the requested
+      // route back to index.html as ?/route so the SPA can restore it.
+      (function () {
+        var location = window.location;
+        var parts = location.pathname.split('/').filter(Boolean);
+        var base = '/' + (parts[0] || '');
+        var route = parts.slice(1).join('/')
+          .replace(/&/g, '~and~')
+          .replace(/\?/g, '~question~');
+        var query = location.search
+          ? '&' + location.search.slice(1).replace(/&/g, '~and~').replace(/\?/g, '~question~')
+          : '';
+        location.replace(location.origin + base + '/?/' + route + query + location.hash);
+      })();
+    </script>
+  </head>
+  <body>
+    <p>Redirecting to NUTRICARE…</p>
+  </body>
+</html>

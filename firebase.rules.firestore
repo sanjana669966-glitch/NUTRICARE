@@ -1,0 +1,52 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function ownsResource() {
+      return signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    function ownsRequest() {
+      return signedIn() && request.resource.data.uid == request.auth.uid;
+    }
+
+    match /Users/{userId} {
+      allow read, create, update: if signedIn() && request.auth.uid == userId;
+      allow delete: if signedIn() && request.auth.uid == userId;
+    }
+
+    match /HealthAssessments/{docId} {
+      allow read, delete: if ownsResource();
+      allow create: if ownsRequest();
+      allow update: if ownsResource() && ownsRequest();
+    }
+
+    match /SymptomResponses/{docId} {
+      allow read, delete: if ownsResource();
+      allow create: if ownsRequest();
+      allow update: if ownsResource() && ownsRequest();
+    }
+
+    match /DietPreferences/{docId} {
+      allow read, delete: if ownsResource();
+      allow create: if ownsRequest();
+      allow update: if ownsResource() && ownsRequest();
+    }
+
+    match /ScannerUploads/{docId} {
+      allow read, delete: if ownsResource();
+      allow create: if ownsRequest();
+      allow update: if ownsResource() && ownsRequest();
+    }
+
+    match /HealthHistory/{docId} {
+      allow read, delete: if ownsResource();
+      allow create: if ownsRequest();
+      allow update: if ownsResource() && ownsRequest();
+    }
+  }
+}

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+# Health information on NUTRICARE is for awareness only and is not medical advice.
