@@ -604,7 +604,9 @@
         "child": "For children: soft, familiar foods such as idli, poha, banana, milk and fruit salad work well.",
         "adult": "For adults: balance chapati or rice with dal, vegetables, a protein food and fruit.",
         "senior": "For older adults: softer meals such as khichdi, idli, curd and cooked vegetables are usually easier to eat.",
-        "unknown": "Add your age to your profile for age-appropriate food ideas."
+        "unknown": "Add your age to your profile for age-appropriate food ideas.",
+        "teen": "For teenagers: balance grains, dal, vegetables, a protein food and fruit as you grow.",
+        "under5": "For children under 5, please ask a paediatrician or dietitian for age-appropriate portions."
       },
       "weightNotes": {
         "low": "For lower body weight: include energy-dense foods such as nuts, curd, banana and milk in your routine.",
@@ -652,6 +654,61 @@
         "bananaPancakes": "Banana pancakes",
         "tea": "Tea",
         "khichdi": "Khichdi"
+      },
+      "ageGroupTitle": "Age-based food portions",
+      "ageGroupSubtitle": "Your registered age is {{age}} years. These general portions are for {{group}}. Weight, activity and growth also matter.",
+      "ageGroupLabel": "Your age group",
+      "ageGroups": {
+        "child": "Children (5–12 years)",
+        "teen": "Teenagers (13–18 years)",
+        "adult": "Adults (19–59 years)",
+        "senior": "Older adults (60+ years)",
+        "unknown": "General guidance"
+      },
+      "activityNote": "Activity level is not collected, so portions stay general rather than individual.",
+      "quantityLabel": "Quantity",
+      "caloriesLabel": "Approx. calories",
+      "benefitLabel": "Why it helps",
+      "timingLabel": "Good time",
+      "mealTotalLabel": "Meal total",
+      "approxKcal": "approximately {{kcal}} kcal",
+      "dailyTitle": "Approximate daily total",
+      "dailyTotal": "About {{kcal}} kcal across the seven meal times",
+      "dailyNote": "This is a general estimate, not a calorie target or prescription. Needs change with body weight, activity, growth and health.",
+      "variationNote": "Calories and portions are approximate and vary with ingredients, brands, cooking methods and serving size.",
+      "safetyNote": "General nutrition information only — not personalized medical advice. No health condition is assumed and no calorie restriction is recommended.",
+      "childSafetyNote": "For children, appetite and growth vary. Ask a paediatrician or dietitian if you are unsure about portions.",
+      "under5Note": "For children under 5, please ask a paediatrician or qualified dietitian for age-appropriate portions.",
+      "foodLibraryTitle": "Foods with portions and calories",
+      "foodLibrarySubtitle": "Vegetarian and suitable non-vegetarian options. What you see follows your eating style.",
+      "sectorPortionTitle": "Suitable options for {{sector}}",
+      "sectorPortionSubtitle": "General foods with age-based portions for your selected topic.",
+      "benefits": {
+        "grains": "Cereal-based food gives energy and some fibre.",
+        "protein": "Protein supports muscles, repair and everyday strength.",
+        "dairy": "Calcium and protein support bones, teeth and muscles.",
+        "fruits": "Vitamins, minerals and natural sweetness.",
+        "vegetables": "Vitamins, minerals and fibre for everyday health.",
+        "leafy": "Leafy vegetables provide iron, folate and vitamins.",
+        "nutsSeeds": "Healthy fats, minerals and energy in a small portion.",
+        "eggs": "High-quality protein and choline.",
+        "chicken": "Protein for muscle repair and strength.",
+        "fish": "Protein and omega-3 fats.",
+        "soup": "Fluids and protein in an easy-to-digest form.",
+        "snacks": "A light option for energy between meals.",
+        "drinks": "Helps maintain fluids; keep added sugar low."
+      },
+      "units": {
+        "piece": "{{amount}} piece",
+        "pieces": "{{amount}} pieces",
+        "mediumPiece": "{{amount}} medium piece",
+        "mediumPieces": "{{amount}} medium pieces",
+        "cup": "{{amount}} cup",
+        "cups": "{{amount}} cups",
+        "cookedCup": "{{amount}} cup cooked",
+        "cookedCups": "{{amount}} cups cooked",
+        "ml": "{{amount}} ml",
+        "grams": "{{amount}} grams"
       }
     }
   },

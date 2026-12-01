@@ -11,8 +11,10 @@ import { useApp } from '../hooks/useApp';
 import { FOOD_PREFERENCE_KEYS, getSector } from '../data/sectors';
 import { IMAGES } from '../data/images';
 import {
-  EATING_STYLES, FOOD_FALLBACK, KIDS_SNACKS, KIDS_SNACK_IMAGE, MEAL_SCHEDULE,
-  SECTOR_FOODS, getAgeBand, getWeightBand, normalizeStyle,
+  AGE_BANDS, EATING_STYLES, FOOD_FALLBACK, FOOD_META, KIDS_SNACKS, KIDS_SNACK_IMAGE,
+  MEAL_SCHEDULE, SECTOR_FOODS, getAgeBand, getAgeStatus, getCoreFoods, getDailyPlan,
+  getFoodImage, getFoodTiming, getMealItems, getPortion, getSectorFoods, getWeightBand,
+  normalizeStyle,
 } from '../data/dietPlan';
 import { buildDietPlan, buildUnderstanding } from '../utils/helpers';
 
@@ -28,7 +30,7 @@ function IconFor({ name, size = 16, className }) {
 }
 
 const PREF_LABELS = {
-  fruits: { en: 'Fruits', te: 'పండ్లు', kn: 'హణ్ణుగళు', hi: 'फल', ur: 'پھل' },
+  fruits: { en: 'Fruits', te: 'పండ్లు', kn: 'ಹಣ್ಣುಗಳು', hi: 'फल', ur: 'پھل' },
   vegetables: { en: 'Vegetables', te: 'కూరగాయలు', kn: 'ತರಕಾರಿಗಳು', hi: 'सब्ज़ियाँ', ur: 'سبزیاں' },
   leafy: { en: 'Leafy vegetables', te: 'ఆకుకూరలు', kn: 'ಸೊಪ್ಪುಗಳು', hi: 'हरी पत्तेदार सब्ज़ियाँ', ur: 'پتوں والی سبزیاں' },
   juices: { en: 'Fresh juices', te: 'తాజా రసాలు', kn: 'ತಾಜಾ ರಸಗಳು', hi: 'ताज़ा रस', ur: 'تازہ جوس' },
@@ -38,6 +40,42 @@ const PREF_LABELS = {
   pulses: { en: 'Pulses and grains', te: 'పప్పులు మరియు ధాన్యాలు', kn: 'ದ್ವಿದಳ ಧಾನ್ಯಗಳು ಮತ್ತು ಧಾನ್ಯಗಳು', hi: 'दालें और अनाज', ur: 'دالیں اور اناج' },
   balanced: { en: 'Balanced meals', te: 'సమతుల్య భోజనం', kn: 'ಸಮತೋಲಿತ ಊಟ', hi: 'संतुलित भोजन', ur: 'متوازن کھانا' },
 };
+
+function FoodCard({ id, portion, image, label, portionLabel, calorieLabel, benefit, timing }) {
+  return (
+    <article className="card min-w-0 overflow-hidden">
+      <div className="flex gap-3 p-3">
+        <SmartImage
+          src={image}
+          fallback={FOOD_FALLBACK}
+          alt={label}
+          className="h-20 w-20 shrink-0 rounded-xl"
+          sizes="80px"
+        />
+        <div className="min-w-0 flex-1">
+          <h4 className="break-words text-sm font-extrabold text-ink-900">{label}</h4>
+          <p className="mt-1 break-words text-xs font-extrabold text-brand-700">{portionLabel}</p>
+          <p className="text-[11px] font-semibold text-slate-600">{calorieLabel}</p>
+          <p className="mt-1 text-[11px] leading-relaxed text-slate-600">{benefit}</p>
+          <p className="mt-1 text-[10px] font-semibold text-slate-500">{timing}</p>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function MealFoodRow({ image, label, portionLabel, calorieLabel, benefit, timing }) {
+  return (
+    <div className="flex min-w-0 items-center gap-2.5 rounded-xl border border-brand-100 bg-white p-2">
+      <SmartImage src={image} fallback={FOOD_FALLBACK} alt={label} className="h-12 w-12 shrink-0 rounded-lg" sizes="48px" />
+      <div className="min-w-0 flex-1">
+        <p className="break-words text-xs font-extrabold text-ink-900">{label}</p>
+        <p className="break-words text-[11px] font-semibold text-brand-700">{portionLabel} · {calorieLabel}</p>
+        <p className="mt-0.5 break-words text-[10px] leading-snug text-slate-500">{benefit} · {timing}</p>
+      </div>
+    </div>
+  );
+}
 
 export default function SuggestionsPage() {
   const { t, language } = useTranslation();
@@ -52,14 +90,27 @@ export default function SuggestionsPage() {
   const diet = buildDietPlan(t, id);
   const prefs = draft.foodPreferences || [];
   const food = (foodId) => t(`suggestions.enhanced.foods.${foodId}`);
-  const note = (path) => t(`suggestions.enhanced.${path}`);
+  const note = (path, variables) => t(`suggestions.enhanced.${path}`, variables);
 
   // Step 5 owns this value only. No other step's state or storage shape changes.
   const styleId = normalizeStyle(draft.dietPattern);
   const style = EATING_STYLES.find((item) => item.id === styleId) || EATING_STYLES[0];
   const ageBand = getAgeBand(profile?.age);
+  const ageStatus = getAgeStatus(profile?.age);
+  const hasAgePortions = Boolean(ageBand);
   const weightBand = getWeightBand(profile?.weight);
   const styleName = draft.dietPattern ? t(`suggestions.enhanced.styles.${styleId}`) : note('patternNone');
+  const ageGroupLabel = hasAgePortions ? note(`ageGroups.${ageBand}`) : note('ageGroups.unknown');
+
+  const getPortionForSnack = (foodId) => getPortion(foodId, ageBand);
+  const portionLabel = (portion) => t(`suggestions.enhanced.units.${portion.unitKey}`, { amount: portion.amount });
+  const calorieLabel = (kcal) => note('approxKcal', { kcal });
+  const benefitFor = (foodId) => note(`benefits.${FOOD_META[foodId]?.benefit || 'grains'}`);
+  const timingFor = (foodId) => getFoodTiming(foodId).map((mealId) => note(`meals.${mealId}`)).join(' · ');
+
+  const dailyPlan = hasAgePortions ? getDailyPlan(styleId, ageBand) : null;
+  const coreFoods = hasAgePortions ? getCoreFoods(styleId, ageBand) : [];
+  const sectorFoods = hasAgePortions ? getSectorFoods(id, styleId, ageBand) : [];
 
   function togglePref(key) {
     const next = prefs.includes(key) ? prefs.filter((item) => item !== key) : [...prefs, key];
@@ -80,9 +131,9 @@ export default function SuggestionsPage() {
   const personalCards = [
     {
       key: 'age', icon: 'Baby', label: t('home.age'),
-      value: profile?.age ? String(profile.age) : '—',
-      body: t(`suggestions.enhanced.ageNotes.${ageBand || 'unknown'}`),
-      active: Boolean(ageBand),
+      value: profile?.age ? `${profile.age} · ${ageGroupLabel}` : '—',
+      body: note(`ageNotes.${ageStatus}`),
+      active: hasAgePortions,
     },
     {
       key: 'weight', icon: 'Scale', label: t('home.weight'),
@@ -131,7 +182,35 @@ export default function SuggestionsPage() {
         </div>
       </section>
 
-      {/* NEW — eating style is stored in Step 5's draft only. */}
+      {/* NEW — exact age group from the Home Page registration, no new input. */}
+      <section className="card p-5 sm:p-7" aria-labelledby="step5-age-title">
+        <h2 id="step5-age-title" className="text-xl font-extrabold text-ink-900">{note('ageGroupTitle')}</h2>
+        <p className="mt-1 text-sm leading-relaxed text-slate-600">
+          {note('ageGroupSubtitle', { age: profile?.age ?? '—', group: ageGroupLabel })}
+        </p>
+        {hasAgePortions ? (
+          <>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {AGE_BANDS.map((band) => (
+                <span
+                  key={band.id}
+                  className={`flex min-h-11 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold ${band.id === ageBand ? 'border-brand-500 bg-brand-50 text-brand-800 ring-2 ring-brand-200' : 'border-slate-200 bg-white text-slate-600'}`}
+                  aria-current={band.id === ageBand ? 'true' : undefined}
+                >
+                  <IconFor name={band.icon} size={15} />
+                  {note(`ageGroups.${band.id}`)}
+                </span>
+              ))}
+            </div>
+            <p className="mt-3 break-words text-xs text-slate-500">{note('activityNote')}</p>
+            {ageStatus === 'child' && <Alert type="info" className="mt-3">{note('childSafetyNote')}</Alert>}
+          </>
+        ) : (
+          <Alert type="warning" className="mt-4">{note(ageStatus === 'under5' ? 'under5Note' : 'ageNotes.unknown')}</Alert>
+        )}
+      </section>
+
+      {/* Eating style is stored in Step 5's draft only. */}
       <section className="card p-5 sm:p-7" aria-labelledby="step5-style-title">
         <h2 id="step5-style-title" className="text-xl font-extrabold text-ink-900">{note('patternTitle')}</h2>
         <p className="mt-1 text-sm text-slate-600">{note('patternSubtitle')}</p>
@@ -190,7 +269,7 @@ export default function SuggestionsPage() {
         <p className="mt-4 text-xs text-slate-500">{t('suggestions.selectedLabel')}: {prefs.length ? prefs.length : t('suggestions.noPrefs')}</p>
       </section>
 
-      {/* NEW — seven-slot timetable with exact timings and style-matched foods. */}
+      {/* Seven-slot timetable with exact timings, age portions and meal totals. */}
       <section className="space-y-4" aria-labelledby="step5-timetable-title">
         <div id="step5-timetable-title">
           <SectionHeading title={note('timetableTitle')} subtitle={note('timetableSubtitle')} />
@@ -199,6 +278,8 @@ export default function SuggestionsPage() {
           {MEAL_SCHEDULE.map((meal) => {
             const options = meal.options[styleId] || meal.options.vegetarian;
             const pickId = ageBand ? meal.picks[ageBand] : null;
+            const items = hasAgePortions ? getMealItems(meal.id, styleId, ageBand) : [];
+            const mealTotal = items.reduce((sum, item) => sum + item.portion.kcal, 0);
             return (
               <article key={meal.id} className="card min-w-0 overflow-hidden">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-brand-100 bg-brand-50/40 p-4">
@@ -231,6 +312,26 @@ export default function SuggestionsPage() {
                       <span className="font-extrabold">{food(pickId)}</span>
                     </p>
                   )}
+                  {hasAgePortions ? (
+                    <div className="mt-3 space-y-2">
+                      {items.map((item) => (
+                        <MealFoodRow
+                          key={item.id}
+                          image={getFoodImage(item.id)}
+                          label={food(item.id)}
+                          portionLabel={portionLabel(item.portion)}
+                          calorieLabel={calorieLabel(item.portion.kcal)}
+                          benefit={benefitFor(item.id)}
+                          timing={timingFor(item.id)}
+                        />
+                      ))}
+                      <p className="rounded-xl bg-brand-50/70 px-3 py-2 text-xs font-extrabold text-brand-800">
+                        {note('mealTotalLabel')}: {calorieLabel(mealTotal)}
+                      </p>
+                    </div>
+                  ) : (
+                    <Alert type="info" className="mt-3 text-xs">{note(ageStatus === 'under5' ? 'under5Note' : 'ageNotes.unknown')}</Alert>
+                  )}
                 </div>
               </article>
             );
@@ -238,7 +339,36 @@ export default function SuggestionsPage() {
         </div>
       </section>
 
-      {/* NEW — kids' snacks with photos, names and short benefits. */}
+      {/* Approximate daily total — an estimate, never a fixed target. */}
+      <section className="card p-5 sm:p-7" aria-labelledby="step5-daily-title">
+        <h2 id="step5-daily-title" className="text-xl font-extrabold text-ink-900">{note('dailyTitle')}</h2>
+        {dailyPlan ? (
+          <>
+            <p className="mt-2 text-base font-extrabold text-brand-700">{note('dailyTotal', { kcal: dailyPlan.total })}</p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              {dailyPlan.meals.map((meal) => (
+                <div key={meal.id} className="flex items-center justify-between gap-2 rounded-xl border border-brand-100 bg-white px-3 py-2 text-xs">
+                  <span className="flex min-w-0 items-center gap-2 font-bold text-slate-700">
+                    <IconFor name={meal.icon} size={14} className="shrink-0 text-brand-600" />
+                    <span className="break-words">{note(`meals.${meal.id}`)}</span>
+                  </span>
+                  <span className="shrink-0 font-extrabold text-brand-700">{calorieLabel(meal.total)}</span>
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 space-y-2">
+              <Alert type="info">{note('dailyNote')}</Alert>
+              <Alert type="warning">{note('variationNote')}</Alert>
+              <Alert type="warning">{note('safetyNote')}</Alert>
+              {ageStatus === 'child' && <Alert type="info">{note('childSafetyNote')}</Alert>}
+            </div>
+          </>
+        ) : (
+          <Alert type="warning" className="mt-3">{note(ageStatus === 'under5' ? 'under5Note' : 'ageNotes.unknown')}</Alert>
+        )}
+      </section>
+
+      {/* Kids' snacks with photos, names, portions and short benefits. */}
       <section className="space-y-4" aria-labelledby="step5-kids-title">
         <div id="step5-kids-title">
           <SectionHeading title={note('kidsTitle')} subtitle={note('kidsSubtitle')} />
@@ -267,13 +397,44 @@ export default function SuggestionsPage() {
               <div className="p-4">
                 <h4 className="break-words text-sm font-extrabold text-ink-900">{food(snack.id)}</h4>
                 <p className="mt-1 text-xs leading-relaxed text-slate-600">{t(`suggestions.enhanced.snackBenefits.${snack.id}`)}</p>
+                {hasAgePortions && FOOD_META[snack.id] && (
+                  <p className="mt-2 break-words text-xs font-extrabold text-brand-700">
+                    {portionLabel(getPortionForSnack(snack.id))} · {calorieLabel(getPortionForSnack(snack.id).kcal)}
+                  </p>
+                )}
               </div>
             </article>
           ))}
         </div>
       </section>
 
-      {/* NEW — all six existing sectors represented; the selected one is highlighted. */}
+      {/* Food library: quantity, calories, benefits and timing for each food group. */}
+      <section className="space-y-4" aria-labelledby="step5-foods-title">
+        <div id="step5-foods-title">
+          <SectionHeading title={note('foodLibraryTitle')} subtitle={note('foodLibrarySubtitle')} />
+        </div>
+        {hasAgePortions ? (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {coreFoods.map((item) => (
+              <FoodCard
+                key={item.id}
+                id={item.id}
+                portion={item.portion}
+                image={getFoodImage(item.id)}
+                label={food(item.id)}
+                portionLabel={portionLabel(item.portion)}
+                calorieLabel={calorieLabel(item.portion.kcal)}
+                benefit={benefitFor(item.id)}
+                timing={timingFor(item.id)}
+              />
+            ))}
+          </div>
+        ) : (
+          <Alert type="warning">{note(ageStatus === 'under5' ? 'under5Note' : 'ageNotes.unknown')}</Alert>
+        )}
+      </section>
+
+      {/* All six existing sectors represented; the selected one is highlighted. */}
       <section className="card p-5 sm:p-7" aria-labelledby="step5-sector-title">
         <h2 id="step5-sector-title" className="text-xl font-extrabold text-ink-900">{note('sectorTitle')}</h2>
         <p className="mt-1 text-sm text-slate-600">{note('sectorSubtitle')}</p>
@@ -298,9 +459,30 @@ export default function SuggestionsPage() {
           <p className="mt-1 font-extrabold text-ink-900">{t(`sector.${id}.title`)}</p>
           <p className="mt-2 break-words text-sm leading-relaxed text-slate-700">{t(`suggestions.enhanced.sectorSuggestions.${id}`)}</p>
         </div>
+        {hasAgePortions && sectorFoods.length > 0 && (
+          <div className="mt-5">
+            <h3 className="text-sm font-extrabold text-ink-900">{note('sectorPortionTitle', { sector: t(`sector.${id}.title`) })}</h3>
+            <p className="mt-1 text-xs text-slate-600">{note('sectorPortionSubtitle')}</p>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {sectorFoods.map((item) => (
+                <FoodCard
+                  key={item.id}
+                  id={item.id}
+                  portion={item.portion}
+                  image={getFoodImage(item.id)}
+                  label={food(item.id)}
+                  portionLabel={portionLabel(item.portion)}
+                  calorieLabel={calorieLabel(item.portion.kcal)}
+                  benefit={benefitFor(item.id)}
+                  timing={timingFor(item.id)}
+                />
+              ))}
+            </div>
+          </div>
+        )}
       </section>
 
-      {/* NEW — personalisation from existing profile + Step 5 choices. */}
+      {/* Personalisation from existing profile + Step 5 choices. */}
       <section className="card p-5 sm:p-7" aria-labelledby="step5-personal-title">
         <h2 id="step5-personal-title" className="text-xl font-extrabold text-ink-900">{note('personalTitle')}</h2>
         <p className="mt-1 text-sm text-slate-600">{note('personalSubtitle')}</p>
