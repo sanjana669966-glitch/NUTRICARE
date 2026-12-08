@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import { LanguageProvider } from './context/LanguageProvider';
 import { AppProvider } from './context/AppProvider';
+import { AssistantProvider } from './context/AssistantProvider';
 import './index.css';
 
 // Vercel/Netlify use "/". GitHub Pages serves the repo at /NUTRICARE/.
@@ -16,7 +17,9 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     <LanguageProvider>
       <AppProvider>
         <BrowserRouter basename={routerBasename} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-          <App />
+          <AssistantProvider>
+            <App />
+          </AssistantProvider>
         </BrowserRouter>
       </AppProvider>
     </LanguageProvider>

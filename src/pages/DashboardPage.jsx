@@ -4,6 +4,7 @@ import SmartImage from '../components/SmartImage';
 import { Alert, SectionHeading } from '../components/UI';
 import { useTranslation } from '../hooks/useTranslation';
 import { useApp } from '../hooks/useApp';
+import { useAssistant } from '../hooks/useAssistant';
 import { IMAGES } from '../data/images';
 import { formatDate } from '../utils/helpers';
 

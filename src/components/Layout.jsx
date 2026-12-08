@@ -5,6 +5,7 @@ import Navbar from './Navbar';
 import Footer from './Footer';
 import Breadcrumbs from './Breadcrumbs';
 import StepProgress from './StepProgress';
+import AssistantWidget from './AssistantWidget';
 import { Alert } from './UI';
 import { useApp } from '../hooks/useApp';
 import { useTranslation } from '../hooks/useTranslation';
@@ -60,6 +61,7 @@ export default function Layout() {
         <Outlet />
       </main>
       <Footer />
+      <AssistantWidget />
       <Toast />
     </div>
   );

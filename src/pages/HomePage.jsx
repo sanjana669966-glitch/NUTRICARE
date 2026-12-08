@@ -1,13 +1,15 @@
 import { Link } from 'react-router-dom';
-import { Apple, ArrowRight, BookOpen, Languages, ScanLine, ShieldCheck, Sparkles } from 'lucide-react';
+import { Apple, ArrowRight, BookOpen, Bot, Languages, Mic, Power, ScanLine, ShieldCheck, Sparkles } from 'lucide-react';
 import RegistrationForm from '../components/RegistrationForm';
 import LanguageSelector from '../components/LanguageSelector';
 import SmartImage from '../components/SmartImage';
 import { useTranslation } from '../hooks/useTranslation';
+import { useAssistant } from '../hooks/useAssistant';
 import { IMAGES } from '../data/images';
 
 export default function HomePage() {
   const { t } = useTranslation();
+  const assistant = useAssistant();
 
   const features = [
     { icon: BookOpen, title: t('home.feature1Title'), text: t('home.feature1Text'), color: 'bg-emerald-50 text-emerald-700' },
@@ -40,6 +42,36 @@ export default function HomePage() {
               <Languages size={15} aria-hidden="true" /> <span className="me-1">{t('nav.language')}:</span>
               <LanguageSelector variant="hero" />
             </div>
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-brand-200 bg-white/90 p-3 shadow-sm">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl ${assistant.enabled ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-600'}`}>
+                <Bot size={18} aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-ink-900">{t('assistant.title')}</p>
+                <p className="text-xs text-slate-500">{assistant.enabled ? t('assistant.enabled') : t('assistant.disabled')}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => assistant.toggleEnabled()}
+              className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold transition ${assistant.enabled ? 'bg-emerald-600 text-white' : 'bg-brand-600 text-white'}`}
+              aria-pressed={assistant.enabled}
+            >
+              <Power size={15} aria-hidden="true" />
+              {assistant.enabled ? t('assistant.disable') : t('assistant.enable')}
+            </button>
+            {assistant.enabled && (
+              <button
+                type="button"
+                onClick={() => { assistant.setOpen(true); assistant.startListening(); }}
+                className="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-brand-50 px-4 py-2 text-sm font-bold text-brand-800"
+              >
+                <Mic size={15} aria-hidden="true" /> {t('assistant.micStart')}
+              </button>
+            )}
           </div>
 
           <div className="mt-7 grid gap-3 sm:grid-cols-3">

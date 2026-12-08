@@ -3,13 +3,15 @@ import en from '../translations/en.json';
 import te from '../translations/te.json';
 import kn from '../translations/kn.json';
 import hi from '../translations/hi.json';
+import ta from '../translations/ta.json';
 import ur from '../translations/ur.json';
+import ml from '../translations/ml.json';
 import { DEFAULT_LANGUAGE, getLanguageMeta } from '../data/languages';
 import { readLocal, writeLocal, DEMO_LANGUAGE_KEY } from '../services/localStore';
 
 export const LanguageContext = createContext(null);
 
-const dictionaries = { en, te, kn, hi, ur };
+const dictionaries = { en, te, kn, hi, ta, ur, ml };
 
 function lookup(dictionary, path) {
   return path.split('.').reduce((value, part) => {

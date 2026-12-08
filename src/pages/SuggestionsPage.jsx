@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import {
   Activity, Apple, Baby, CalendarClock, Carrot, CheckCircle2, Coffee, Droplets, Egg, Fish,
@@ -7,6 +8,7 @@ import {
 import SmartImage from '../components/SmartImage';
 import { Alert, BackButton, NextButton, SectionHeading } from '../components/UI';
 import { useTranslation } from '../hooks/useTranslation';
+import { useAssistant } from '../hooks/useAssistant';
 import { useApp } from '../hooks/useApp';
 import { FOOD_PREFERENCE_KEYS, getSector } from '../data/sectors';
 import { IMAGES } from '../data/images';
@@ -81,7 +83,20 @@ export default function SuggestionsPage() {
   const { t, language } = useTranslation();
   const { profile, draft, updateDraft } = useApp();
   const navigate = useNavigate();
+  const assistant = useAssistant();
   const sector = getSector(draft.sectorId);
+
+  useEffect(() => {
+    if (!assistant?.enabled) return undefined;
+    return assistant.registerHandler('/suggestions', {
+      suppressAutoExplain: false,
+      onUserText: async (text, intent) => {
+        if (intent?.type === 'repeat') { assistant.say([t('assistant.explainSuggestions'), t('assistant.howSuggestions')].join(' ')); return true; }
+        return false;
+      },
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assistant?.enabled, assistant?.registerHandler, t]);
 
   if (!sector) return <Navigate to="/sectors" replace />;
 

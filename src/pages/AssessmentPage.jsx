@@ -1,20 +1,25 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Mic, Volume2 } from 'lucide-react';
 import { Alert, BackButton, ErrorText, NextButton, ProgressBar, SectionHeading } from '../components/UI';
 import { useTranslation } from '../hooks/useTranslation';
 import { useApp } from '../hooks/useApp';
+import { useAssistant } from '../hooks/useAssistant';
 import { getQuestionKeys, getSector } from '../data/sectors';
 import { findUrgentFlags } from '../utils/helpers';
+import { parseYesNo } from '../services/assistantEngine';
 
 export default function AssessmentPage() {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const { draft, updateDraft } = useApp();
+  const assistant = useAssistant();
   const navigate = useNavigate();
   const sector = getSector(draft.sectorId);
   const keys = useMemo(() => getQuestionKeys(), []);
   const [index, setIndex] = useState(0);
   const [error, setError] = useState('');
+  const lastReadRef = useRef('');
+  const introSpokenRef = useRef(false);
 
   useEffect(() => {
     if (!sector) return;
@@ -52,6 +57,102 @@ export default function AssessmentPage() {
     navigate('/suggestions');
   }
 
+  const questionText = t(`sector.${id}.questions.${currentKey}`);
+  const total = keys.length;
+
+  function readCurrentQuestion() {
+    const msg = `${t('assessment.questionLabel')} ${index + 1} ${t('common.of')} ${total}. ${questionText}. ${t('assessment.answerHint')}`;
+    lastReadRef.current = msg;
+    assistant.say(msg);
+  }
+
+  function handleVoiceAnswer(text) {
+    const yn = parseYesNo(text);
+    if (yn) {
+      setAnswer(yn);
+      const label = t(`assessment.${yn}`);
+      assistant.say(t('assistant.assessmentAnswerRecorded', { value: label }));
+      // move next after a short delay only if not last
+      setTimeout(() => {
+        if (index < keys.length - 1) {
+          setIndex((v) => v + 1);
+        } else {
+          assistant.say(t('assistant.assessmentComplete'));
+        }
+      }, 700);
+      return true;
+    }
+    // treat as extra symptoms
+    if (text && text.trim().length > 1) {
+      const existing = (draft.additionalSymptoms || '').trim();
+      const nextVal = existing ? `${existing}\n- ${text.trim()}` : text.trim();
+      updateDraft({ additionalSymptoms: nextVal });
+      assistant.say(t('assistant.assessmentAnswerRecorded', { value: text.trim() }));
+      return true;
+    }
+    assistant.say(t('assistant.noSpeech'));
+    return true;
+  }
+
+  // register handler for global voice commands while on this page
+  useEffect(() => {
+    if (!assistant.enabled) return undefined;
+    return assistant.registerHandler('/assessment', {
+      suppressAutoExplain: true, // we'll read the specific question
+      onUserText: async (text, intent) => {
+        if (intent?.type === 'repeat') {
+          readCurrentQuestion();
+          return true;
+        }
+        if (intent?.type === 'next') {
+          next();
+          return true;
+        }
+        if (intent?.type === 'back') {
+          if (index === 0) navigate('/sector-info');
+          else setIndex((v) => v - 1);
+          return true;
+        }
+        // yes/no/sometimes answer
+        const yn = parseYesNo(text);
+        if (yn) { handleVoiceAnswer(text); return true; }
+        return false;
+      },
+      onFreeText: async (text) => {
+        return handleVoiceAnswer(text);
+      },
+      goNext: async () => { next(); return { ok: true }; },
+      changeField: async (field) => {
+        if (['fullName','age','gender','weight'].includes(field)) {
+          assistant.say(t('assistant.regIntro'));
+          navigate('/');
+          return;
+        }
+        assistant.say(t('assistant.unknownCommand'));
+      },
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assistant.enabled, index, currentKey, draft.answers, draft.additionalSymptoms, language]);
+
+  // auto-read question when enabled and question changes
+  useEffect(() => {
+    if (!assistant.enabled) return;
+    const key = `${id}:${index}:${language}`;
+    if (lastReadRef.current === key) return;
+    const timer = setTimeout(() => {
+      if (!assistant.enabled) return;
+      lastReadRef.current = key;
+      // The provider suppresses the generic page explanation here, so include
+      // the page purpose on the first question of this visit.
+      const intro = introSpokenRef.current ? '' : `${t('assistant.explainAssessment')} `;
+      introSpokenRef.current = true;
+      const msg = `${intro}${t('assessment.questionLabel')} ${index + 1} ${t('common.of')} ${total}. ${questionText}. ${t('assessment.answerHint')}`;
+      assistant.say(msg);
+    }, 500);
+    return () => clearTimeout(timer);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assistant.enabled, id, index, language]);
+
   return (
     <div className="space-y-6">
       <SectionHeading kicker={t(`sector.${id}.title`)} title={t('assessment.title')} subtitle={t('assessment.subtitle')} />
@@ -74,6 +175,31 @@ export default function AssessmentPage() {
           {t(`sector.${id}.questions.${currentKey}`)}
         </h2>
         <p className="mt-2 text-sm text-slate-500">{t('assessment.answerHint')}</p>
+
+        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-2xl bg-brand-50/70 p-3">
+          {assistant.enabled ? (
+            <>
+              <button type="button" onClick={readCurrentQuestion} className="btn-secondary !min-h-9 !px-3 !py-2 text-xs">
+                <Volume2 size={14} aria-hidden="true" /> {t('assistant.replay')}
+              </button>
+              <button
+                type="button"
+                onClick={() => assistant.startListening({ onResult: (text) => handleVoiceAnswer(text) })}
+                className="btn-primary !min-h-10 !px-4 !py-2 text-xs"
+              >
+                <Mic size={14} aria-hidden="true" /> {assistant.status === 'listening' ? t('assistant.listening') : t('assistant.micStart')}
+              </button>
+              <span className="text-xs text-slate-500">{t('assistant.assessmentIntro')}</span>
+            </>
+          ) : (
+            <>
+              <button type="button" onClick={() => { assistant.toggleEnabled(true); assistant.startListening({ onResult: (text) => handleVoiceAnswer(text) }); }} className="btn-primary !min-h-10 !px-4 !py-2 text-xs">
+                <Mic size={14} aria-hidden="true" /> {t('assistant.micStart')}
+              </button>
+              <span className="text-xs text-slate-500">{t('assistant.enableForVoice')}</span>
+            </>
+          )}
+        </div>
 
         <div className="mt-6 grid gap-3 sm:grid-cols-3">
           {['yes', 'sometimes', 'no'].map((value) => {

@@ -1,9 +1,11 @@
+import { useEffect } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { AlertTriangle, CalendarClock, ClipboardCheck, PhoneCall, Stethoscope, TestTube2 } from 'lucide-react';
 import SmartImage from '../components/SmartImage';
 import { Alert, BackButton, NextButton, SectionHeading } from '../components/UI';
 import { useTranslation } from '../hooks/useTranslation';
 import { useApp } from '../hooks/useApp';
+import { useAssistant } from '../hooks/useAssistant';
 import { getSector } from '../data/sectors';
 import { IMAGES } from '../data/images';
 import { buildDoctorGuidance, findUrgentFlags } from '../utils/helpers';
@@ -12,7 +14,21 @@ export default function DoctorPage() {
   const { t } = useTranslation();
   const { draft } = useApp();
   const navigate = useNavigate();
+  const assistant = useAssistant();
   const sector = getSector(draft.sectorId);
+
+  useEffect(() => {
+    if (!assistant?.enabled) return undefined;
+    return assistant.registerHandler('/doctor', {
+      suppressAutoExplain: false,
+      onUserText: async (text, intent) => {
+        if (intent?.type === 'repeat') { assistant.say([t('assistant.explainDoctor'), t('assistant.howDoctor')].join(' ')); return true; }
+        return false;
+      },
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assistant?.enabled, assistant?.registerHandler, t]);
+
   if (!sector) return <Navigate to="/sectors" replace />;
 
   const id = sector.id;

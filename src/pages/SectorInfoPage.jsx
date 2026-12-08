@@ -1,9 +1,11 @@
+import { useEffect } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { AlertTriangle, Apple, HeartPulse, Info, ShieldCheck, Stethoscope, TriangleAlert } from 'lucide-react';
 import SmartImage from '../components/SmartImage';
 import { Alert, BackButton, NextButton, SectionHeading } from '../components/UI';
 import { useTranslation } from '../hooks/useTranslation';
 import { useApp } from '../hooks/useApp';
+import { useAssistant } from '../hooks/useAssistant';
 import { getSector } from '../data/sectors';
 import { IMAGES } from '../data/images';
 
@@ -23,7 +25,42 @@ export default function SectorInfoPage() {
   const { t } = useTranslation();
   const { draft } = useApp();
   const navigate = useNavigate();
+  const assistant = useAssistant();
   const sector = getSector(draft.sectorId);
+
+  useEffect(() => {
+    if (!assistant?.enabled || !sector) return undefined;
+    const id = sector.id;
+    assistant.markPageSeen('/sector-info');
+    const title = t(`sector.${id}.title`);
+    const intro = t(`sector.${id}.intro`);
+    const def = t(`sector.${id}.definition`);
+    const symptoms = t(`sector.${id}.symptoms`);
+    const prevent = t(`sector.${id}.prevention`);
+    const msg = [t('assistant.explainSectorInfo'), title + '.', intro, def, t('info.symptomsTitle') + ': ' + symptoms, t('info.preventionTitle') + ': ' + prevent, t('assistant.howSectorInfo')].join(' ');
+    const timer = setTimeout(() => { if (assistant?.enabled) assistant.say(msg, { notifyUnsupported: true }); }, 300);
+    return () => clearTimeout(timer);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assistant?.enabled, sector?.id, t]);
+
+  useEffect(() => {
+    if (!assistant?.enabled || !sector) return undefined;
+    const id = sector.id;
+    return assistant.registerHandler('/sector-info', {
+      suppressAutoExplain: true,
+      onUserText: async (text, intent) => {
+        if (intent?.type === 'repeat') {
+          const title = t(`sector.${id}.title`);
+          const intro = t(`sector.${id}.intro`);
+          const def = t(`sector.${id}.definition`);
+          assistant.say([title + '.', intro, def, t('assistant.howSectorInfo')].join(' '));
+          return true;
+        }
+        return false;
+      },
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assistant?.enabled, assistant?.registerHandler, sector?.id, t]);
 
   if (!sector) return <Navigate to="/sectors" replace />;
 

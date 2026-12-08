@@ -1,16 +1,33 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { CalendarDays, ChevronDown, ChevronUp, FileText, History, ScanLine, Trash2 } from 'lucide-react';
 import { Alert, EmptyState, SectionHeading } from '../components/UI';
 import { useTranslation } from '../hooks/useTranslation';
 import { useApp } from '../hooks/useApp';
+import { useAssistant } from '../hooks/useAssistant';
 import { formatDate } from '../utils/helpers';
 import { deleteScanFile } from '../services/storageService';
 
 export default function HistoryPage() {
   const { t, language } = useTranslation();
   const { assessments, uploads, removeAssessment, removeUpload, demoMode } = useApp();
+  const navigate = useNavigate();
+  const assistant = useAssistant();
   const [openId, setOpenId] = useState(null);
+
+  useEffect(() => {
+    if (!assistant?.enabled) return undefined;
+    return assistant.registerHandler('/history', {
+      suppressAutoExplain: false,
+      onUserText: async (text, intent) => {
+        const n = String(text || '').toLowerCase();
+        if (/(scanner|scan)/.test(n)) { assistant.say(t('nav.scanner')); navigate('/scanner'); return true; }
+        if (intent?.type === 'repeat') { assistant.say([t('assistant.explainHistory'), t('assistant.howHistory')].join(' ')); return true; }
+        return false;
+      },
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assistant?.enabled, assistant?.registerHandler, t]);
 
   async function onDeleteAssessment(id) {
     if (window.confirm(t('history.confirmDelete'))) await removeAssessment(id);

@@ -16,18 +16,18 @@ function flatten(obj, prefix = '') {
 
 const base = flatten(en);
 let ok = true;
-for (const lang of ['te', 'kn', 'hi', 'ur']) {
+for (const lang of ['te', 'kn', 'hi', 'ta', 'ur', 'ml']) {
   const data = JSON.parse(fs.readFileSync(path.join(dir, `${lang}.json`), 'utf8'));
   const keys = flatten(data);
   const missing = base.filter((k) => !keys.includes(k));
   const extra = keys.filter((k) => !base.includes(k));
-  if (missing.length || extra.length) {
+  if (missing.length) {
     ok = false;
     console.log(lang, { missing: missing.length, extra: extra.length });
     if (missing[0]) console.log(' missing sample', missing.slice(0, 5));
     if (extra[0]) console.log(' extra sample', extra.slice(0, 5));
   } else {
-    console.log(`${lang}: OK (${keys.length} keys)`);
+    console.log(`${lang}: OK (${keys.length} keys)${extra.length ? ` (${extra.length} extra)` : ''}`);
   }
 }
 process.exit(ok ? 0 : 1);

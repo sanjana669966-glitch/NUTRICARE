@@ -1,9 +1,11 @@
+import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import SmartImage from '../components/SmartImage';
 import { Alert, SectionHeading } from '../components/UI';
 import { useTranslation } from '../hooks/useTranslation';
 import { useApp } from '../hooks/useApp';
+import { useAssistant } from '../hooks/useAssistant';
 import { SECTORS } from '../data/sectors';
 import { IMAGES } from '../data/images';
 
@@ -11,11 +13,28 @@ export default function SectorsPage() {
   const { t } = useTranslation();
   const { draft, updateDraft } = useApp();
   const navigate = useNavigate();
+  const assistant = useAssistant();
 
   function select(id) {
     updateDraft({ sectorId: id, answers: {}, additionalSymptoms: '' });
     navigate('/sector-info');
   }
+
+  useEffect(() => {
+    if (!assistant?.enabled) return undefined;
+    return assistant.registerHandler('/sectors', {
+      suppressAutoExplain: false,
+      onUserText: async (text, intent) => {
+        if (intent?.type === 'repeat') {
+          const names = SECTORS.map((sec) => t(`sector.${sec.id}.title`)).join(', ');
+          assistant.say([t('assistant.explainSectors'), t('assistant.sectorListVoice'), names + '.'].join(' '));
+          return true;
+        }
+        return false; // let provider handle sector name matching/confirmation
+      },
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assistant?.enabled, assistant?.registerHandler, t]);
 
   return (
     <div className="space-y-8">

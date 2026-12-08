@@ -10,6 +10,7 @@ import { extractTextFromFile, parseFoodText, parsePrescriptionText, parseReportT
 import { deleteScanFile, formatBytes, revokeScanPreview, uploadScanFile } from '../services/storageService';
 import { deleteUpload, saveUpload } from '../services/dataService';
 import { formatDate } from '../utils/helpers';
+import { useAssistant } from '../hooks/useAssistant';
 
 const DEMO_TEXT = {
   food: 'ORGANIC OATS\nIngredients: rolled oats, almonds, flax seeds\nNutrition per 100g: Energy 380 kcal, Protein 13g, Carbohydrate 67g, Sugar 1g, Fat 7g, Fibre 10g, Sodium 5mg',
@@ -59,6 +60,7 @@ function FoodResult({ result, t }) {
 export default function ScannerPage() {
   const { t, language } = useTranslation();
   const { user, uploads, refreshHistory, notify } = useApp();
+  const assistant = useAssistant();
   const [active, setActive] = useState('food');
   const [file, setFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState('');

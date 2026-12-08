@@ -1,41 +1,64 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { Download, FileHeart, History, Save } from 'lucide-react';
 import { Alert, BackButton, SectionHeading, Spinner } from '../components/UI';
 import { useTranslation } from '../hooks/useTranslation';
 import { useApp } from '../hooks/useApp';
+import { useAssistant } from '../hooks/useAssistant';
 import { getSector } from '../data/sectors';
 import { buildDietPlan, buildDoctorGuidance, buildUnderstanding, formatDate } from '../utils/helpers';
 import { downloadReportPdf } from '../services/pdfService';
 
 const prefLabels = {
-  fruits: { en: 'Fruits', te: 'పండ్లు', kn: 'ಹಣ್ಣುಗಳು', hi: 'फल', ur: 'پھل' },
-  vegetables: { en: 'Vegetables', te: 'కూరగాయలు', kn: 'ತರಕಾರಿಗಳು', hi: 'सब्ज़ियाँ', ur: 'سبزیاں' },
-  leafy: { en: 'Leafy vegetables', te: 'ఆకుకూరలు', kn: 'ಸೊಪ್ಪುಗಳು', hi: 'हरी पत्तेदार सब्ज़ियाँ', ur: 'پتوں والی سبزیاں' },
-  juices: { en: 'Fresh juices', te: 'తాజా రసాలు', kn: 'ತಾಜಾ ರಸಗಳು', hi: 'ताज़ा रस', ur: 'تازہ جوس' },
-  nuts: { en: 'Nuts and seeds', te: 'గింజలు మరియు విత్తనాలు', kn: 'ಬೀಜಗಳು ಮತ್ತು ಕಾಳುಗಳು', hi: 'मेवे और बीज', ur: 'گری دار میوے اور بیج' },
-  protein: { en: 'Protein-rich foods', te: 'ప్రోటీన్ అధిక ఆహారం', kn: 'ಪ್ರೋಟೀನ್ ಸಮೃದ್ಧ ಆಹಾರ', hi: 'प्रोटीन युक्त भोजन', ur: 'پروٹین سے بھرپور خوراک' },
-  dairy: { en: 'Milk and dairy', te: 'పాలు మరియు పాల ఉత్పత్తులు', kn: 'ಹಾಲು ಮತ್ತು ಡೈರಿ', hi: 'दूध और डेयरी', ur: 'دودھ اور ڈیری' },
-  pulses: { en: 'Pulses and grains', te: 'పప్పులు మరియు ధాన్యాలు', kn: 'ದ್ವಿದಳ ಧಾನ್ಯಗಳು ಮತ್ತು ಧಾನ್ಯಗಳು', hi: 'दालें और अनाज', ur: 'دالیں اور اناج' },
-  balanced: { en: 'Balanced meals', te: 'సమతుల్య భోజనం', kn: 'ಸಮತೋಲಿತ ಊಟ', hi: 'संतुलित भोजन', ur: 'متوازن کھانا' },
+  fruits: { en: 'Fruits', te: 'పండ్లు', kn: 'ಹಣ್ಣುಗಳು', hi: 'फल', ta: 'பழங்கள்', ur: 'پھل', ml: 'പഴങ്ങൾ' },
+  vegetables: { en: 'Vegetables', te: 'కూరగాయలు', kn: 'ತರಕಾರಿಗಳು', hi: 'सब्ज़ियाँ', ta: 'காய்கறிகள்', ur: 'سبزیاں', ml: 'പച്ചക്കറികൾ' },
+  leafy: { en: 'Leafy vegetables', te: 'ఆకు కూరలు', kn: 'ಸೊಪ್ಪುಗಳು', hi: 'हरी पत्तेदार सब्ज़ियाँ', ta: 'இலைக்கீரைகள்', ur: 'ہری پتوں والی سبزیاں', ml: 'ഇലക്കറികൾ' },
+  juices: { en: 'Fresh juices', te: 'తాజా రసాలు', kn: 'ತಾಜಾ ರಸಗಳು', hi: 'ताज़ा जूस', ta: 'புதிய பழச்சாறுகள்', ur: 'تازہ جوس', ml: 'പുതിയ ജ്യൂസുകൾ' },
+  nuts: { en: 'Nuts and seeds', te: 'గింజలు మరియు విత్తనాలు', kn: 'ಬೀಜಗಳು ಮತ್ತು ಕಾಯಿಗಳು', hi: 'मेवे और बीज', ta: 'கொட்டைகள் மற்றும் விதைகள்', ur: 'مغز اور بیج', ml: 'പരിപ്പുകളും വിത്തുകളും' },
+  protein: { en: 'Protein-rich foods', te: 'ప్రోటీన్ అధిక ఆహారం', kn: 'ಪ್ರೋಟೀನ್ ಸಮೃದ್ಧ ಆಹಾರ', hi: 'प्रोटीन युक्त भोजन', ta: 'புரதம் நிறைந்த உணவுகள்', ur: 'پروٹین سے بھرپور غذا', ml: 'പ്രോട്ടീൻ സമൃദ്ധമായ ഭക്ഷണം' },
+  dairy: { en: 'Milk and dairy', te: 'పాలు మరియు పాల ఉత్పత్తులు', kn: 'ಹಾಲು ಮತ್ತು ಡೈರಿ', hi: 'दूध और डेयरी', ta: 'பால் மற்றும் பால் பொருட்கள்', ur: 'دودھ اور ڈیری', ml: 'പാലും പാലുൽപ്പന്നങ്ങളും' },
+  pulses: { en: 'Pulses and grains', te: 'పప్పులు మరియు ధాన్యాలు', kn: 'ದಾಳಗಳು ಮತ್ತು ಧಾನ್ಯಗಳು', hi: 'दालें और अनाज', ta: 'பருப்பு மற்றும் தானியங்கள்', ur: 'دالیں اور اناج', ml: 'പയറുകളും ധാന്യങ്ങളും' },
+  balanced: { en: 'Balanced meals', te: 'సమతుల్య భోజనం', kn: 'ಸಮತೋಲಿತ ಊಟ', hi: 'संतुलित भोजन', ta: 'சமச்சீர் உணவு', ur: 'متوازن غذا', ml: 'സമതുലിത ഭക്ഷണം' },
 };
 
-function langKey(t) {
-  const name = t('meta.languageName');
-  if (name === 'తెలుగు') return 'te';
-  if (name === 'ಕನ್ನಡ') return 'kn';
-  if (name === 'हिन्दी') return 'hi';
-  if (name === 'اردو') return 'ur';
-  return 'en';
+function langKey(language) {
+  return ['en','te','kn','hi','ta','ur','ml'].includes(language) ? language : 'en';
 }
 
 export default function ReportPage() {
   const { t, language } = useTranslation();
   const { profile, draft, saveAssessment, busy, notify } = useApp();
   const navigate = useNavigate();
+  const assistant = useAssistant();
   const reportRef = useRef(null);
   const [pdfBusy, setPdfBusy] = useState(false);
+  const onSaveRef = useRef(null);
+  const onPdfRef = useRef(null);
   const sector = getSector(draft.sectorId);
+
+  useEffect(() => {
+    if (!assistant?.enabled) return undefined;
+    return assistant.registerHandler('/report', {
+      suppressAutoExplain: false,
+      onUserText: async (text, intent) => {
+        const n = String(text || '').toLowerCase();
+        if (/(download|pdf|डाउनलोड|ಡೌನ್.?ಲೋಡ್|డౌన్.?లోడ్|பதிவிறக்க|ഡൗൺലോഡ്|ڈاؤن لوڈ)/.test(n)) {
+          assistant.say(t('report.downloadPdf'));
+          await onPdfRef.current?.();
+          return true;
+        }
+        if (/(save|सहेज|सेव|ಉಳಿಸ|సేవ్|சேமி|സേവ്|محفوظ)/.test(n)) {
+          assistant.say(t('report.saveReport'));
+          await onSaveRef.current?.();
+          return true;
+        }
+        if (intent?.type === 'repeat') { assistant.say([t('assistant.explainReport'), t('assistant.howReport')].join(' ')); return true; }
+        return false;
+      },
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assistant?.enabled, assistant?.registerHandler, t]);
+
   if (!sector) return <Navigate to="/sectors" replace />;
 
   const id = sector.id;
@@ -43,7 +66,7 @@ export default function ReportPage() {
   const diet = buildDietPlan(t, id);
   const doctor = buildDoctorGuidance(t, id);
   const answers = draft.answers || {};
-  const lk = langKey(t);
+  const lk = langKey(language);
 
   async function onPdf() {
     if (!reportRef.current) return;
@@ -62,6 +85,8 @@ export default function ReportPage() {
     const record = await saveAssessment();
     if (record) navigate('/history');
   }
+  onSaveRef.current = onSave;
+  onPdfRef.current = onPdf;
 
   return (
     <div className="space-y-6">
