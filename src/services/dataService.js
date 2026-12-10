@@ -121,8 +121,21 @@ export async function deleteAssessment(user, id) {
   await deleteDoc(doc(db, 'HealthAssessments', id));
 }
 
+function sanitizeUpload(meta = {}) {
+  const safe = { ...meta };
+  // Never persist uploaded file binaries or large image data URLs in Firestore/local history.
+  delete safe.previewUrl;
+  delete safe.file;
+  delete safe.imageDataUrl;
+  delete safe.dataUrl;
+  if (typeof safe.extractedText === 'string') safe.extractedText = safe.extractedText.slice(0, 20000);
+  safe.path = safe.path || null;
+  return safe;
+}
+
 export async function saveUpload(user, meta) {
-  const record = { ...meta, uid: uidOf(user), createdAt: new Date().toISOString() };
+  const cleanMeta = sanitizeUpload(meta);
+  const record = { ...cleanMeta, uid: uidOf(user), createdAt: new Date().toISOString() };
   if (!firebaseReady) {
     const uploads = readLocal(DEMO_UPLOADS_KEY, []);
     uploads.unshift({ ...record, id: `upload_${Date.now()}` });
@@ -134,8 +147,8 @@ export async function saveUpload(user, meta) {
     uid: uidOf(user),
     uploadId: ref.id,
     type: 'scan',
-    scannerType: meta.type,
-    fileName: meta.fileName,
+    scannerType: cleanMeta.type,
+    fileName: cleanMeta.fileName,
     createdAt: serverTimestamp(),
   });
   return { ...record, id: ref.id };

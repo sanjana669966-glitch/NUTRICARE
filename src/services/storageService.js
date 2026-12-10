@@ -1,97 +1,95 @@
-import { deleteObject, getBlob, ref, uploadBytesResumable } from 'firebase/storage';
-import { storage, firebaseReady } from './firebase';
+﻿/**
+ * Scan file storage.
+ * - If Firebase Storage is configured/available: uploads the file to the user's private Storage path.
+ * - If not (no Blaze/Storage/local demo): falls back to local-only metadata (no file upload).
+ * Scan metadata/results are saved separately in Firestore/local history; large image data is not stored in Firestore.
+ */
 
-const safeName = (name) => String(name || 'file').replace(/[^a-zA-Z0-9._-]/g, '_').slice(-80);
-
-function readAsDataUrl(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(file);
-  });
-}
+import { deleteObject, getDownloadURL, ref, uploadBytesResumable } from 'firebase/storage';
+import { firebaseReady, storage } from './firebase';
 
 function delay(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-/** Uploads to Firebase Storage when configured; stores a small preview locally in demo mode. */
-export async function uploadScanFile(user, file, type, onProgress = () => {}) {
-  const uid = user?.uid || 'demo-user';
+function safeName(name = 'scan') {
+  return String(name).replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120) || 'scan';
+}
 
-  if (!firebaseReady) {
-    for (const value of [15, 40, 70, 90, 100]) {
-      onProgress(value);
-      await delay(90);
-    }
+function uidOf(user) {
+  return user?.uid || user?.id || 'anonymous';
+}
+
+function storageUsable(user) {
+  return Boolean(firebaseReady && storage && user?.uid && !user?.isAnonymous && !user?.isLocal);
+}
+
+/** Uploads scan file to Firebase Storage when available; otherwise returns local metadata only. */
+export async function uploadScanFile(user, file, type, onProgress = () => {}) {
+  if (!storageUsable(user)) {
+    for (const value of [20, 60, 100]) { onProgress(value); await delay(30); }
     let previewUrl = null;
-    if (file.type.startsWith('image/') && file.size < 1_500_000) {
-      try {
-        previewUrl = await readAsDataUrl(file);
-      } catch (error) {
-        console.warn('[NUTRICARE] Preview could not be created.', error);
-      }
+    if (file?.type?.startsWith('image/')) {
+      try { previewUrl = URL.createObjectURL(file); } catch { previewUrl = null; }
     }
     return {
       path: null,
       previewUrl,
-      fileName: file.name,
-      fileSize: file.size,
-      mimeType: file.type,
+      downloadUrl: null,
+      fileName: file?.name || 'scan',
+      fileSize: file?.size || 0,
+      mimeType: file?.type || '',
       type,
+      storage: 'local',
     };
   }
 
-  const path = `users/${uid}/scans/${type}/${Date.now()}_${safeName(file.name)}`;
-  const fileRef = ref(storage, path);
+  const path = `users/${uidOf(user)}/scans/${type}/${Date.now()}_${safeName(file?.name)}`;
+  const objectRef = ref(storage, path);
 
-  return new Promise((resolve, reject) => {
-    const task = uploadBytesResumable(fileRef, file, { contentType: file.type || 'application/octet-stream' });
-    task.on(
-      'state_changed',
-      (snapshot) => onProgress(Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100)),
-      (error) => reject(error),
-      async () => {
-        try {
-          let previewUrl = null;
-          if (file.type.startsWith('image/')) {
-            const blob = await getBlob(fileRef);
-            previewUrl = URL.createObjectURL(blob);
-          }
-          resolve({
-            path,
-            previewUrl,
-            fileName: file.name,
-            fileSize: file.size,
-            mimeType: file.type,
-            type,
-          });
-        } catch (error) {
-          reject(error);
-        }
-      },
-    );
+  await new Promise((resolve, reject) => {
+    const task = uploadBytesResumable(objectRef, file, { contentType: file?.type || 'application/octet-stream' });
+    task.on('state_changed', (snap) => {
+      const pct = snap.totalBytes ? Math.round((snap.bytesTransferred / snap.totalBytes) * 100) : 0;
+      onProgress(pct);
+    }, reject, () => resolve());
   });
+
+  let downloadUrl = null;
+  try { downloadUrl = await getDownloadURL(objectRef); } catch { downloadUrl = null; }
+  return {
+    path,
+    previewUrl: null, // do not persist object/data URLs in Firestore; use storage path/download URL when available
+    downloadUrl,
+    fileName: file?.name || 'scan',
+    fileSize: file?.size || 0,
+    mimeType: file?.type || '',
+    type,
+    storage: 'firebase',
+  };
+}
+
+/** Backward-compatible alias. */
+export async function prepareScanFile(user, file, type, onProgress = () => {}) {
+  return uploadScanFile(user, file, type, onProgress);
 }
 
 export async function getScanPreview(record) {
   if (!record) return null;
-  if (!firebaseReady || !record.path) return record.previewUrl || null;
-  try {
-    return URL.createObjectURL(await getBlob(ref(storage, record.path)));
-  } catch (error) {
-    console.warn('[NUTRICARE] Could not open the stored file.', error);
-    return null;
+  if (record.previewUrl) return record.previewUrl;
+  if (record.downloadUrl) return record.downloadUrl;
+  if (record.path && firebaseReady && storage) {
+    try { return await getDownloadURL(ref(storage, record.path)); } catch { return null; }
   }
+  return null;
 }
 
 export async function deleteScanFile(record) {
-  if (!firebaseReady || !record?.path) return;
-  try {
-    await deleteObject(ref(storage, record.path));
-  } catch (error) {
-    console.warn('[NUTRICARE] Could not delete the stored file.', error);
+  if (record?.path && firebaseReady && storage) {
+    try { await deleteObject(ref(storage, record.path)); } catch (error) {
+      // Missing file / no-storage is non-fatal for history deletion.
+      console.warn('[NUTRICARE] Could not delete storage file (continuing).', error?.code || error?.message || error);
+    }
   }
 }
 

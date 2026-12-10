@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CalendarDays, ChevronDown, ChevronUp, FileText, History, ScanLine, Trash2 } from 'lucide-react';
 import { Alert, EmptyState, SectionHeading } from '../components/UI';
@@ -6,8 +6,6 @@ import { useTranslation } from '../hooks/useTranslation';
 import { useApp } from '../hooks/useApp';
 import { useAssistant } from '../hooks/useAssistant';
 import { formatDate } from '../utils/helpers';
-import { deleteScanFile } from '../services/storageService';
-
 export default function HistoryPage() {
   const { t, language } = useTranslation();
   const { assessments, uploads, removeAssessment, removeUpload, demoMode } = useApp();
@@ -35,7 +33,6 @@ export default function HistoryPage() {
 
   async function onDeleteUpload(item) {
     if (!window.confirm(t('history.confirmDelete'))) return;
-    await deleteScanFile(item);
     await removeUpload(item);
   }
 
@@ -117,3 +114,4 @@ export default function HistoryPage() {
     </div>
   );
 }
+

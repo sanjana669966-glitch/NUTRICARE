@@ -57,10 +57,10 @@ export function getQuestionKeys() {
   return Array.from({ length: 7 }, (_, index) => `q${index + 1}`);
 }
 
-// These ids are used only to describe which specialist is generally associated
-// with a topic. They never produce a diagnosis or a severity score.
+// Scanner categories shown on the Scanner page. Text comes from translations.
 export const SCANNER_TYPES = [
   { id: 'food', imageKey: 'packet', fallbackKey: 'scanFallback' },
+  { id: 'medicine', imageKey: 'medicine', fallbackKey: 'scanFallback' },
   { id: 'prescription', imageKey: 'medicine', fallbackKey: 'scanFallback' },
   { id: 'xray', imageKey: 'xray', fallbackKey: 'scanFallback' },
   { id: 'report', imageKey: 'lab', fallbackKey: 'scanFallback' },
