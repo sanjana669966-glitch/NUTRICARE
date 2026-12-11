@@ -5,6 +5,7 @@ import {
   getCurrentUser,
   signIn as authSignIn,
   signInAsDemo,
+  signInForProfile,
   signOutUser,
   signUp as authSignUp,
   subscribeToAuth,
@@ -101,7 +102,7 @@ export function AppProvider({ children }) {
       try {
         let activeUser = user;
         if (!activeUser) {
-          activeUser = signInAsDemo();
+          activeUser = await signInForProfile();
           setUser(activeUser);
         }
         const saved = await saveProfileRecord(activeUser, values);
