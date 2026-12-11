@@ -2,6 +2,7 @@ import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
   signInWithEmailAndPassword,
+  signInAnonymously,
   signOut,
 } from 'firebase/auth';
 import { auth, firebaseReady } from './firebase';
@@ -64,6 +65,14 @@ export async function signIn(email, password) {
   }
   const credential = await signInWithEmailAndPassword(auth, email, password);
   return credential.user;
+}
+
+export async function signInForProfile() {
+  if (firebaseReady) {
+    const credential = await signInAnonymously(auth);
+    return credential.user;
+  }
+  return signInAsDemo();
 }
 
 export function signInAsDemo() {
