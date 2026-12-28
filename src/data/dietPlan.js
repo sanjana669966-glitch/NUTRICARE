@@ -3,7 +3,7 @@ import foodFallback from '../assets/food-fallback.svg';
 /*
  * Step 5 only. This module holds identifiers, timings, images and structure.
  * Every user-visible word is looked up from suggestions.enhanced.* in the
- * translation files, so all five languages stay in sync.
+ * translation files, so all seven languages stay in sync.
  *
  * Portions and calories are approximate general nutrition information. They are
  * not personal prescriptions, calorie targets, or medical advice.
