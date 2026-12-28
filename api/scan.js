@@ -130,6 +130,7 @@ function buildSystemPrompt(language, type) {
     'If something is unreadable or not visible, leave that field empty and say it is unclear/not visible; ask the user to upload a clearer image or verify with a doctor/pharmacist as appropriate.',
     'Do not diagnose. Do not prescribe. Do not give dosage or self-medication advice. Do not tell the user to start, stop, or change prescribed treatment.',
     'Give simple, practical, non-alarmist guidance. Mention urgent medical attention only when clearly justified by the provided result/report text.',
+    'Be specific and relevant to the actual scanned item. Do not give generic filler that could apply to anything.',
     `Reply in language code: ${language}.`,
     'Return ONLY valid JSON (no markdown).',
   ];
@@ -142,6 +143,34 @@ function buildSystemPrompt(language, type) {
       'Never claim a definite fracture or exact disease from the image alone.',
     );
   }
+  if (type === 'medicine') {
+    base.splice(3, 0,
+      'For medicines: identify only from readable packaging/label/composition text. NEVER identify a tablet, capsule, or pill by appearance alone.',
+      'If the medicine identity or composition is not clearly readable, say it is unclear and ask for a clearer image of the packaging, strip, composition, or printed medicine name.',
+      'Explain the medicine in simple language for ordinary people: what it is, what it is commonly used for, how it works, common benefits/uses, and precautions.',
+      'Do not claim a medicine cures a disease unless that claim is medically supported and stated cautiously.',
+      'For children, adults, and elderly people: give suitability and precautions separately with conditions/restrictions. Never answer with only YES/NO and never assume it is safe for every child or older adult.',
+      'Do not generate individual doses. Do not recommend starting or stopping medication. Say to follow the prescribed dose and duration.',
+    );
+  }
+  if (type === 'food') {
+    base.splice(3, 0,
+      'For food/grocery/natural foods: explain the actual nutritional purpose based on the identified food and its visible nutrition/ingredients.',
+      'Do not claim that a food cures deficiencies or diseases. Do not give exaggerated medical claims.',
+      'Give practical healthy-use suggestions, including Indian meal examples when useful (rice, chapati, dal, vegetables, fruits, curd, etc.).',
+      'Do not automatically label every packaged food as unhealthy; explain balance/moderation based on visible facts.',
+      'For children/adults/elderly and common goals (weight management, protein, iron, fibre), explain suitability with restrictions where relevant. Do not recommend a food to everyone automatically.',
+    );
+  }
+  if (type === 'report') {
+    base.splice(3, 0,
+      'For lab reports (blood, urine, thyroid, vitamins, iron studies, electrolytes, CRP, LFT/KFT, lipid, etc.): explain each relevant reported parameter in simple language.',
+      'For each parameter include what the test is, why it is done, what the reported result indicates, and whether it is low/normal/high according to the laboratory reference range when visible.',
+      'Give possible reasons for abnormal results cautiously (not a diagnosis) and practical precautions/follow-up.',
+      'Do not diagnose an infection or kidney disease from one abnormal parameter alone.',
+      'Do not invent numeric values or reference ranges; if a value/range is not visible, say not visible.',
+    );
+  }
   return base.join(' ');
 }
 
@@ -152,16 +181,17 @@ function buildUserPrompt({ type, extractedText, profile, hasImage }) {
     allergies: Array.isArray(profile?.allergies) ? profile.allergies.slice(0, 10) : (profile?.allergies || null),
     conditions: Array.isArray(profile?.conditions) ? profile.conditions.slice(0, 10) : (profile?.conditions || null),
     dietPreference: profile?.dietPreference || null,
+    barcode: profile?.barcode || null,
   };
 
   const common = `User profile (use only for general relevance, may be incomplete): ${JSON.stringify(profileSummary)}\nScan type: ${type}\nExtracted text (may be incomplete):\n${extractedText || '[none]'}`;
 
   const xrayTypeHint = profile?.xrayType ? `User-selected/confirmed X-ray type: ${safeString(profile.xrayType, 40)}.` : '';
   const schemas = {
-    report: `Return JSON: {"summary":"string","plainLanguageSummary":"string","reportCategory":"string","abnormalFindings":[{"test":"string","concern":"string","whatItMayMean":"string","foodLifestyleTips":["string"],"doctor":"string"}],"urgentFindings":["string"],"normalFindingsNote":"string","doctorAdvice":"string","disclaimer":"string"}. Covers blood, urine and other lab reports. Focus on explaining values already present. Do not output numeric test values/ranges (frontend handles numbers).`,
-    xray: `Return JSON: {"xrayType":"string","bodyPart":"string","typeConfidence":"identified or unclear","view":"string","normalAppearing":["string"],"suspectedAbnormalities":["string"],"confirmedReportFindings":["string"],"simpleExplanation":"string","limitations":["string"],"suggestedSpecialist":"string","urgency":"string","disclaimer":"string"}. ${xrayTypeHint} Identify the X-ray type and body part only when supported by a visible marker/anatomy or the attached image; otherwise set typeConfidence to "unclear" and ask the user to confirm the type. Separate normal-appearing observations from suspected abnormalities. Populate confirmedReportFindings ONLY when a written radiologist report/impression is actually provided. Never claim an exact fracture or disease from the image alone; explain limitations and recommend a qualified radiologist/doctor.`,
-    medicine: `Return JSON: {"summary":"string","brandName":"string","genericName":"string","strength":"string","form":"string","commonUses":["string"],"howItWorks":"string","commonSideEffects":["string"],"precautions":["string"],"allergyWarnings":["string"],"storage":"string","expiryDate":"string","manufactureDate":"string","prescriptionStatus":"string","ageWarnings":["string"],"expiredConcern":"string","unclear":["string"],"disclaimer":"string"}. Transcribe only readable label details; never give dosage or self-medication advice. If a field is not visible, use empty string/empty array and list it in unclear.`,
-    food: `Return JSON: {"summary":"string","brandName":"string","productName":"string","ingredients":"string","nutritionBasis":"string","nutrition":{"calories":"string","protein":"string","carbs":"string","totalFat":"string","sugar":"string","fibre":"string","sodium":"string","saturatedFat":"string","transFat":"string"},"additivesOrPreservatives":["string"],"allergens":["string"],"cautionIngredients":[{"item":"string","reason":"string","whoShouldLimit":"string"}],"expiryDate":"string","storage":"string","suitability":"string","healthierAlternatives":["string"],"unclear":["string"],"disclaimer":"string"}. nutritionBasis must state the exact printed basis (for example "per 100 g", "per serving (30 g)", "per pack") or be empty if not printed. Include only additives/preservatives, allergens, dates and nutrition values actually visible on the label. Base concerns on visible label info only.`,
+    report: `Return JSON: {"summary":"string","plainLanguageSummary":"string","reportCategory":"string","parameters":[{"name":"string","whatItIs":"string","whyTested":"string","reportedValue":"string","referenceRange":"string","status":"low|normal|high|unclear","whatItMeans":"string","possibleReasons":["string"],"precautions":["string"],"doctor":"string"}],"abnormalFindings":[{"test":"string","concern":"string","whatItMayMean":"string","foodLifestyleTips":["string"],"doctor":"string"}],"urgentFindings":["string"],"normalFindingsNote":"string","doctorAdvice":"string","disclaimer":"string"}. Covers blood, urine, thyroid, vitamins, iron, electrolytes, CRP, LFT/KFT, lipid and other common lab reports. For every parameter you can see, fill parameters[] with simple explanations. Use reportedValue/referenceRange only when visible; otherwise empty string. Status must be based on the lab reference range when visible, else "unclear". Do not diagnose infection/kidney disease from one abnormal parameter alone.`,
+    xray: `Return JSON: {"xrayType":"string","bodyPart":"string","typeConfidence":"identified or unclear","view":"string","normalAppearing":["string"],"suspectedAbnormalities":["string"],"possibleProblems":["string"],"confirmedReportFindings":["string"],"simpleExplanation":"string","limitations":["string"],"suggestedSpecialist":"string","precautionsAndNextSteps":["string"],"urgency":"string","disclaimer":"string"}. ${xrayTypeHint} Identify the X-ray type and body part only when supported by a visible marker/anatomy or the attached image; otherwise set typeConfidence to "unclear" and ask the user to confirm the type. Describe visible findings where supported. Clearly separate normal-appearing observations, suspected abnormalities/possible problems, and findings quoted from a written radiologist report. Populate confirmedReportFindings ONLY when a written radiologist report/impression is actually provided. Never claim an exact fracture or disease from the image alone; explain limitations and recommend a qualified radiologist/doctor.`,
+    medicine: `Return JSON: {"summary":"string","brandName":"string","genericName":"string","activeIngredients":["string"],"medicineCategory":"string","strength":"string","form":"string","whatItIs":"string","usedFor":["string"],"symptomsOrConditions":["string"],"howItWorks":"string","mainPurpose":"treatment|prevention|symptom relief|mixed|unclear","benefits":["string"],"notIntendedFor":["string"],"children":{"suitability":"string","precautions":["string"],"ageRestrictions":"string","supervisionNote":"string"},"adults":{"suitability":"string","precautions":["string"]},"elderly":{"suitability":"string","precautions":["string"],"kidneyLiverNote":"string","interactionNote":"string"},"commonSideEffects":["string"],"seriousWarnings":["string"],"allergyWarnings":["string"],"interactions":["string"],"avoidOrCaution":["string"],"howToUseSafely":["string"],"storage":"string","expiryDate":"string","manufactureDate":"string","prescriptionStatus":"string","expiredConcern":"string","unclear":["string"],"disclaimer":"string"}. Identify only from readable label/composition text. Never identify tablets by appearance alone. If identity/composition is unclear, set unclear and ask for clearer packaging/composition/printed name. No dosage or self-medication advice.`,
+    food: `Return JSON: {"summary":"string","brandName":"string","productName":"string","foodCategory":"string","ingredients":"string","nutritionBasis":"string","nutrition":{"calories":"string","protein":"string","carbs":"string","totalFat":"string","sugar":"string","fibre":"string","sodium":"string","saturatedFat":"string","transFat":"string"},"additivesOrPreservatives":["string"],"allergens":["string"],"whatGoodFor":["string"],"healthBenefits":["string"],"howToUseHealthy":["string"],"healthyCombinations":["string"],"suitableFor":{"children":"string","adults":"string","elderly":"string","weightManagement":"string","proteinNeeds":"string","ironNeeds":"string","fibreNeeds":"string"},"precautions":["string"],"cautionIngredients":[{"item":"string","reason":"string","whoShouldLimit":"string"}],"expiryDate":"string","storage":"string","healthierAlternatives":["string"],"finalSummary":"string","unclear":["string"],"disclaimer":"string"}. nutritionBasis must state the exact printed basis (for example "per 100 g", "per serving (30 g)", "per pack") or be empty if not printed. Include only additives/preservatives, allergens, dates and nutrition values actually visible on the label. For natural foods/fruits/vegetables, give practical nutrient-purpose and meal-combination guidance without disease-curing claims.`,
     other: `Return JSON: {"summary":"string","documentType":"string","keyFindings":["string"],"simpleExplanation":"string","precautions":["string"],"nextSteps":["string"],"doctorAdvice":"string","disclaimer":"string"}. Only use visible/readable content. If unclear, say unclear.`,
   };
 
@@ -192,6 +222,18 @@ function normalizeResult(type, obj) {
       summary: safeString(o.summary, 1000),
       plainLanguageSummary: safeString(o.plainLanguageSummary, 1500),
       reportCategory: safeString(o.reportCategory, 60),
+      parameters: Array.isArray(o.parameters) ? o.parameters.slice(0, 40).map((p) => ({
+        name: safeString(p?.name, 120),
+        whatItIs: safeString(p?.whatItIs, 400),
+        whyTested: safeString(p?.whyTested, 400),
+        reportedValue: safeString(p?.reportedValue, 80),
+        referenceRange: safeString(p?.referenceRange, 80),
+        status: safeString(p?.status, 20),
+        whatItMeans: safeString(p?.whatItMeans, 600),
+        possibleReasons: arr(p?.possibleReasons),
+        precautions: arr(p?.precautions),
+        doctor: safeString(p?.doctor, 140),
+      })) : [],
       abnormalFindings: Array.isArray(o.abnormalFindings) ? o.abnormalFindings.slice(0, 30).map((f) => ({
         test: safeString(f?.test, 120),
         concern: safeString(f?.concern, 300),
@@ -213,31 +255,56 @@ function normalizeResult(type, obj) {
       view: safeString(o.view, 60),
       normalAppearing: arr(o.normalAppearing),
       suspectedAbnormalities: arr(o.suspectedAbnormalities),
+      possibleProblems: arr(o.possibleProblems),
       confirmedReportFindings: arr(o.confirmedReportFindings),
-      simpleExplanation: safeString(o.simpleExplanation, 1500),
+      simpleExplanation: safeString(o.simpleExplanation, 1800),
       limitations: arr(o.limitations),
       suggestedSpecialist: safeString(o.suggestedSpecialist, 160),
-      urgency: safeString(o.urgency, 300),
+      precautionsAndNextSteps: arr(o.precautionsAndNextSteps),
+      urgency: safeString(o.urgency, 400),
       disclaimer: safeString(o.disclaimer, 800),
     };
   }
   if (type === 'medicine') {
+    const grp = (v) => {
+      const x = v && typeof v === 'object' ? v : {};
+      return {
+        suitability: safeString(x.suitability, 400),
+        precautions: arr(x.precautions),
+        ageRestrictions: safeString(x.ageRestrictions, 300),
+        supervisionNote: safeString(x.supervisionNote, 400),
+        kidneyLiverNote: safeString(x.kidneyLiverNote, 400),
+        interactionNote: safeString(x.interactionNote, 400),
+      };
+    };
     return {
       summary: safeString(o.summary, 1000),
       brandName: safeString(o.brandName, 120),
       genericName: safeString(o.genericName, 200),
+      activeIngredients: arr(o.activeIngredients),
+      medicineCategory: safeString(o.medicineCategory, 160),
       strength: safeString(o.strength, 120),
       form: safeString(o.form, 60),
-      commonUses: arr(o.commonUses),
-      howItWorks: safeString(o.howItWorks, 600),
+      whatItIs: safeString(o.whatItIs, 800),
+      usedFor: arr(o.usedFor),
+      symptomsOrConditions: arr(o.symptomsOrConditions),
+      howItWorks: safeString(o.howItWorks, 900),
+      mainPurpose: safeString(o.mainPurpose, 60),
+      benefits: arr(o.benefits),
+      notIntendedFor: arr(o.notIntendedFor),
+      children: grp(o.children),
+      adults: grp(o.adults),
+      elderly: grp(o.elderly),
       commonSideEffects: arr(o.commonSideEffects),
-      precautions: arr(o.precautions),
+      seriousWarnings: arr(o.seriousWarnings),
       allergyWarnings: arr(o.allergyWarnings),
+      interactions: arr(o.interactions),
+      avoidOrCaution: arr(o.avoidOrCaution),
+      howToUseSafely: arr(o.howToUseSafely),
       storage: safeString(o.storage, 200),
       expiryDate: safeString(o.expiryDate, 60),
       manufactureDate: safeString(o.manufactureDate, 60),
       prescriptionStatus: safeString(o.prescriptionStatus, 120),
-      ageWarnings: arr(o.ageWarnings),
       expiredConcern: safeString(o.expiredConcern, 300),
       unclear: arr(o.unclear),
       disclaimer: safeString(o.disclaimer, 800),
@@ -245,10 +312,12 @@ function normalizeResult(type, obj) {
   }
   if (type === 'food') {
     const n = o.nutrition && typeof o.nutrition === 'object' ? o.nutrition : {};
+    const sf = o.suitableFor && typeof o.suitableFor === 'object' ? o.suitableFor : {};
     return {
       summary: safeString(o.summary, 1000),
       brandName: safeString(o.brandName, 120),
       productName: safeString(o.productName, 160),
+      foodCategory: safeString(o.foodCategory, 120),
       ingredients: safeString(o.ingredients, 1400),
       nutritionBasis: safeString(o.nutritionBasis, 80),
       nutrition: {
@@ -264,6 +333,20 @@ function normalizeResult(type, obj) {
       },
       additivesOrPreservatives: arr(o.additivesOrPreservatives),
       allergens: arr(o.allergens),
+      whatGoodFor: arr(o.whatGoodFor),
+      healthBenefits: arr(o.healthBenefits),
+      howToUseHealthy: arr(o.howToUseHealthy),
+      healthyCombinations: arr(o.healthyCombinations),
+      suitableFor: {
+        children: safeString(sf.children, 400),
+        adults: safeString(sf.adults, 400),
+        elderly: safeString(sf.elderly, 400),
+        weightManagement: safeString(sf.weightManagement, 400),
+        proteinNeeds: safeString(sf.proteinNeeds, 400),
+        ironNeeds: safeString(sf.ironNeeds, 400),
+        fibreNeeds: safeString(sf.fibreNeeds, 400),
+      },
+      precautions: arr(o.precautions),
       cautionIngredients: Array.isArray(o.cautionIngredients) ? o.cautionIngredients.slice(0, 20).map((c) => ({
         item: safeString(c?.item, 120),
         reason: safeString(c?.reason, 300),
@@ -273,6 +356,7 @@ function normalizeResult(type, obj) {
       storage: safeString(o.storage, 200),
       suitability: safeString(o.suitability, 200),
       healthierAlternatives: arr(o.healthierAlternatives),
+      finalSummary: safeString(o.finalSummary, 1000),
       unclear: arr(o.unclear),
       disclaimer: safeString(o.disclaimer, 800),
     };
@@ -386,14 +470,14 @@ export default async function handler(req, res) {
 
     const userContent = [{ type: 'text', text: userText }];
     if (imageDataUrl) {
-      // Vision-capable model; only sent with explicit consent. X-rays use higher detail for bone/lung review.
-      userContent.push({ type: 'image_url', image_url: { url: imageDataUrl, detail: type === 'xray' ? 'high' : 'low' } });
+      // Vision-capable model; only sent with explicit consent. High detail for X-rays and label/report reading.
+      userContent.push({ type: 'image_url', image_url: { url: imageDataUrl, detail: type === 'other' ? 'low' : 'high' } });
     }
 
     const response = await client.chat.completions.create({
       model,
       temperature: 0.2,
-      max_tokens: type === 'xray' ? 1600 : 1200,
+      max_tokens: type === 'xray' ? 2200 : type === 'report' ? 2600 : 2800,
       response_format: { type: 'json_object' },
       messages: [
         { role: 'system', content: buildSystemPrompt(language, type) },

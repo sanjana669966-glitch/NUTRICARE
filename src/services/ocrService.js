@@ -181,6 +181,67 @@ function doctorForKey(key) {
 
 const UNIT_PATTERN = '(?:mg\\/dl|g\\/dl|mmol\\/l|iu\\/l|ng\\/ml|pg\\/ml|u\\/l|mcg\\/dl|eu\\/dl|%|fl|million\\/ul|cells\\/ul|\\/ul|\\/hpf|\\/hp|\\/ml|miu\\/l|uiu\\/ml|mmol\\/mol)';
 
+
+// General educational explanations keyed to recognized lab tests. Used only when the
+// corresponding result is actually present in the uploaded report; never a diagnosis.
+const TEST_EXPLANATIONS = {
+  hemoglobin: { whatItIs: 'The oxygen-carrying protein inside red blood cells.', whyTested: 'To check for anaemia, blood loss or hydration changes.', highReasons: ['Dehydration', 'Living at high altitude', 'Smoking'], lowReasons: ['Iron, B12 or folate deficiency', 'Blood loss', 'Chronic illness'], precautions: ['Do not self-supplement iron without testing; discuss iron-rich foods and follow-up with a doctor.'] },
+  rbc: { whatItIs: 'Red blood cells that carry oxygen from the lungs to the body.', whyTested: 'Part of a CBC to assess anaemia and oxygen-carrying capacity.', highReasons: ['Dehydration', 'High altitude', 'Less common bone marrow disorders'], lowReasons: ['Anaemia', 'Blood loss', 'Nutritional deficiencies'], precautions: ['Interpret alongside haemoglobin and MCV; consult a doctor if persistently outside range.'] },
+  wbc: { whatItIs: 'White blood cells that help the body fight infection.', whyTested: 'To look for signs of infection, inflammation or immune problems.', highReasons: ['Infection', 'Inflammation', 'Stress or steroids'], lowReasons: ['Viral illness', 'Certain medicines', 'Bone marrow issues'], precautions: ['A single count cannot confirm an infection; repeat testing and clinical review may be needed.'] },
+  platelets: { whatItIs: 'Blood cell fragments that help clotting and stop bleeding.', whyTested: 'To check bleeding or clotting risk.', highReasons: ['Inflammation', 'Iron deficiency', 'Dehydration'], lowReasons: ['Viral illness', 'Certain medicines', 'Bone marrow conditions'], precautions: ['Seek medical advice for unusual bruising or bleeding; avoid aspirin-like medicines unless prescribed.'] },
+  hematocrit: { whatItIs: 'The percentage of blood volume made up of red blood cells.', whyTested: 'To assess anaemia and hydration.', highReasons: ['Dehydration', 'High altitude'], lowReasons: ['Anaemia', 'Blood loss'], precautions: ['Compare with haemoglobin and RBC; discuss results with a doctor.'] },
+  mcv: { whatItIs: 'Average size of a red blood cell.', whyTested: 'Helps identify the type of anaemia.', highReasons: ['Vitamin B12 or folate deficiency', 'Liver-related causes'], lowReasons: ['Iron deficiency', 'Thalassaemia trait'], precautions: ['Do not start iron or B12 supplements without medical advice; further tests may be needed.'] },
+  mch: { whatItIs: 'Average amount of haemoglobin in one red blood cell.', whyTested: 'Helps classify anaemia together with MCV.', highReasons: ['Macrocytic anaemia patterns', 'B12/folate deficiency'], lowReasons: ['Iron deficiency', 'Thalassaemia trait'], precautions: ['Interpret with MCV, MCHC and ferritin; consult a doctor.'] },
+  mchc: { whatItIs: 'Concentration of haemoglobin inside red blood cells.', whyTested: 'Part of red cell indices used to assess anaemia.', highReasons: ['Less common inherited red cell conditions'], lowReasons: ['Iron deficiency anaemia'], precautions: ['Discuss with a doctor along with the rest of the CBC.'] },
+  neutrophils: { whatItIs: 'A type of white blood cell active against bacterial infection.', whyTested: 'To evaluate infection and immune status.', highReasons: ['Bacterial infection', 'Inflammation or stress'], lowReasons: ['Viral infection', 'Drug effect'], precautions: ['Follow up with a doctor if you have fever or repeated infections.'] },
+  lymphocytes: { whatItIs: 'White blood cells involved in viral defence and long-term immunity.', whyTested: 'To review infection and immune patterns.', highReasons: ['Viral illness', 'Recovery phase of infection'], lowReasons: ['Stress', 'Certain medicines or immune conditions'], precautions: ['Interpret with total WBC and symptoms.'] },
+  eosinophils: { whatItIs: 'White blood cells involved in allergic responses and defence against parasites.', whyTested: 'To look for allergy or parasite-related patterns.', highReasons: ['Allergy', 'Asthma', 'Parasite infection'], lowReasons: ['Usually not significant alone'], precautions: ['Discuss persistent elevation with a doctor.'] },
+  glucose: { whatItIs: 'Amount of sugar (glucose) in the blood.', whyTested: 'To screen for diabetes or low blood sugar and monitor known diabetes.', highReasons: ['High sugar intake', 'Diabetes or prediabetes', 'Stress or illness'], lowReasons: ['Skipped meals', 'Excess insulin or diabetes medicines'], precautions: ['Confirm whether the sample was fasting; seek urgent care for confusion, fainting or severe sweating with low sugar.'] },
+  hba1c: { whatItIs: 'Average blood sugar level over roughly the past 2–3 months.', whyTested: 'To diagnose or monitor diabetes and long-term sugar control.', highReasons: ['Diabetes or prediabetes'], lowReasons: ['Anaemia or recent blood loss can affect accuracy'], precautions: ['Discuss target ranges and next steps with a doctor or diabetologist.'] },
+  cholesterol: { whatItIs: 'Total amount of cholesterol in the blood.', whyTested: 'To estimate cardiovascular risk as part of a lipid profile.', highReasons: ['Diet high in saturated/trans fat', 'Genetics', 'Low activity'], lowReasons: ['Usually not a concern on its own'], precautions: ['Review HDL, LDL and triglycerides together; focus on balanced diet and activity.'] },
+  ldl: { whatItIs: 'Low-density lipoprotein, often called "bad" cholesterol.', whyTested: 'To assess risk of fatty plaque build-up in arteries.', highReasons: ['Saturated/trans fat intake', 'Genetics', 'Metabolic conditions'], lowReasons: ['Usually not a concern'], precautions: ['Reduce fried and fatty foods and discuss heart-risk targets with a doctor.'] },
+  hdl: { whatItIs: 'High-density lipoprotein, often called "good" cholesterol.', whyTested: 'Part of a lipid profile for heart-risk assessment.', highReasons: ['Usually protective', 'Exercise can raise it'], lowReasons: ['Low activity', 'Smoking', 'Metabolic risk'], precautions: ['Interpret with LDL and total cholesterol rather than alone.'] },
+  triglycerides: { whatItIs: 'A type of blood fat derived from dietary fat and excess carbohydrates.', whyTested: 'Part of a lipid profile; very high levels also affect pancreas health risk.', highReasons: ['High sugar/refined carbs', 'Alcohol', 'Weight gain', 'Diabetes'], lowReasons: ['Usually not a concern'], precautions: ['Limit sugary drinks, refined carbs and alcohol; recheck after lifestyle changes.'] },
+  creatinine: { whatItIs: 'A waste product from muscles cleared by the kidneys.', whyTested: 'To screen kidney function.', highReasons: ['Dehydration', 'Kidney impairment', 'High muscle mass or certain medicines'], lowReasons: ['Lower muscle mass'], precautions: ['Check hydration and review with a doctor; persistently high values need medical evaluation.'] },
+  urea: { whatItIs: 'A waste product from protein breakdown, cleared by kidneys and affected by hydration.', whyTested: 'To assess kidney function and hydration.', highReasons: ['Dehydration', 'High protein intake', 'Kidney impairment'], lowReasons: ['Low protein intake', 'Liver conditions'], precautions: ['Interpret alongside creatinine and hydration status.'] },
+  alt: { whatItIs: 'A liver enzyme (SGPT) released when liver cells are stressed.', whyTested: 'Part of liver function tests.', highReasons: ['Fatty liver', 'Alcohol', 'Medicines or viral hepatitis', 'Muscle strain'], lowReasons: ['Usually not a concern'], precautions: ['Avoid alcohol and unnecessary medicines; follow up with a doctor if elevated.'] },
+  ast: { whatItIs: 'An enzyme (SGOT) found in liver, muscle and other tissues.', whyTested: 'Part of liver function tests and muscle assessment.', highReasons: ['Liver stress', 'Muscle injury or intense exercise', 'Alcohol'], lowReasons: ['Usually not a concern'], precautions: ['Compare with ALT and symptoms; consult a doctor if persistently high.'] },
+  bilirubin: { whatItIs: 'A yellow pigment from red blood cell breakdown processed by the liver.', whyTested: 'To evaluate liver and bile duct function.', highReasons: ['Liver or bile duct problems', 'Rapid red cell breakdown', 'Gilbert syndrome'], lowReasons: ['Usually not a concern'], precautions: ['Yellowing of eyes/skin or dark urine needs prompt medical review.'] },
+  iron: { whatItIs: 'Iron circulating in the blood, needed to make haemoglobin.', whyTested: 'To investigate anaemia or iron overload.', highReasons: ['Iron supplements', 'Iron overload', 'Liver disease'], lowReasons: ['Low dietary iron', 'Blood loss', 'Poor absorption'], precautions: ['Do not take iron supplements unless advised after proper testing.'] },
+  ferritin: { whatItIs: 'A protein that stores iron; reflects body iron stores.', whyTested: 'To assess iron stores and investigate anaemia.', highReasons: ['Inflammation', 'Iron overload', 'Liver disease'], lowReasons: ['Low iron stores', 'Blood loss'], precautions: ['Interpret with CBC and doctor guidance; avoid self-medicating iron.'] },
+  vitamin_d: { whatItIs: '25-hydroxy vitamin D, the main measure of vitamin D status.', whyTested: 'To check bone health–related vitamin D levels.', highReasons: ['Excess supplementation'], lowReasons: ['Limited sunlight', 'Low dietary intake', 'Malabsorption'], precautions: ['Discuss appropriate sunlight, food sources and any supplements with a doctor.'] },
+  vitamin_b12: { whatItIs: 'Vitamin B12, needed for nerve function and red blood cell formation.', whyTested: 'To investigate tiredness, tingling or anaemia.', highReasons: ['Usually reviewed in context', 'Supplementation'], lowReasons: ['Low animal-food intake', 'Absorption problems', 'Long-term metformin or acid-reducing medicines'], precautions: ['Consult a doctor before supplementation, especially with nerve symptoms.'] },
+  tsh: { whatItIs: 'Thyroid-stimulating hormone, which reflects thyroid gland activity.', whyTested: 'To screen for underactive or overactive thyroid.', highReasons: ['Underactive thyroid', 'Hashimoto thyroiditis'], lowReasons: ['Overactive thyroid', 'Excess thyroid medicine'], precautions: ['Follow up with an endocrinologist; free T4/T3 may be needed for confirmation.'] },
+  urine_specific_gravity: { whatItIs: 'How concentrated or diluted the urine is.', whyTested: 'To assess hydration and kidney concentrating ability.', highReasons: ['Dehydration', 'Sugar in urine'], lowReasons: ['High fluid intake', 'Dilute urine'], precautions: ['Interpret with fluid intake and other urine results.'] },
+  urine_ph: { whatItIs: 'Acidity or alkalinity of the urine.', whyTested: 'Part of routine urinalysis; can hint at diet, metabolism or infection.', highReasons: ['Alkaline urine', 'Some urinary infections', 'Diet'], lowReasons: ['Acidic urine', 'Diet', 'Metabolic conditions'], precautions: ['One pH value alone does not diagnose disease; interpret with the full report.'] },
+  urine_wbc: { whatItIs: 'White blood cells (pus cells) seen under the microscope in urine.', whyTested: 'To check for urinary tract inflammation or infection.', highReasons: ['Urinary tract infection', 'Inflammation', 'Sample contamination'], lowReasons: ['Usually not a concern'], precautions: ['A single raised count does not prove infection; a clean-catch repeat test and doctor review may be needed.'] },
+  urine_rbc: { whatItIs: 'Red blood cells seen in urine.', whyTested: 'To check for bleeding or irritation in the urinary tract.', highReasons: ['Urinary infection', 'Stones', 'Injury', 'Menstrual contamination'], lowReasons: ['Usually not a concern'], precautions: ['Blood in urine should be reviewed by a doctor, especially if painful or persistent.'] },
+  urine_epithelial: { whatItIs: 'Lining cells shed from the urinary tract.', whyTested: 'Part of urine microscopy; helps judge sample quality.', highReasons: ['Skin/vaginal contamination during collection', 'Urinary tract irritation'], lowReasons: ['Usually not a concern'], precautions: ['A clean-catch midstream sample can reduce contamination before repeating the test.'] },
+  urine_casts: { whatItIs: 'Tiny tube-shaped particles formed in kidney tubules.', whyTested: 'To look for kidney-related irritation or disease.', highReasons: ['Kidney inflammation', 'Dehydration', 'Exercise'], lowReasons: ['Usually not a concern'], precautions: ['Discuss with a doctor/nephrologist; a single finding needs clinical context.'] },
+  urine_protein: { whatItIs: 'Protein (such as albumin) present in urine.', whyTested: 'To screen for kidney filtration problems.', highReasons: ['Kidney stress', 'Fever or strenuous exercise', 'Diabetes or hypertension'], lowReasons: ['Within general range'], precautions: ['Confirm with a repeat test and medical review; do not assume kidney disease from one result.'] },
+  urine_glucose: { whatItIs: 'Sugar present in urine.', whyTested: 'To look for high blood sugar spilling into urine.', highReasons: ['High blood sugar', 'Diabetes'], lowReasons: ['Within general range'], precautions: ['Follow up with blood glucose/HbA1c and a doctor.'] },
+  urine_urobilinogen: { whatItIs: 'A byproduct of red blood cell breakdown processed by the liver.', whyTested: 'Part of urine dipstick screening for liver/biliary clues.', highReasons: ['Liver or blood-related conditions'], lowReasons: ['Usually not a concern'], precautions: ['Interpret with bilirubin and liver tests.'] },
+  urine_protein_text: { whatItIs: 'Dipstick check for protein in urine.', whyTested: 'To screen for kidney filtration problems.', highReasons: ['Kidney stress', 'Fever or exercise', 'Sample contamination'], lowReasons: ['Negative/normal'], precautions: ['Confirm with repeat testing and a doctor; not a diagnosis by itself.'] },
+  urine_glucose_text: { whatItIs: 'Dipstick check for sugar in urine.', whyTested: 'To screen for high blood sugar.', highReasons: ['High blood sugar', 'Diabetes'], lowReasons: ['Negative/normal'], precautions: ['Follow up with blood glucose or HbA1c testing.'] },
+  urine_ketones: { whatItIs: 'Dipstick check for ketone bodies produced when the body uses fat for fuel.', whyTested: 'To look for fasting, vomiting or uncontrolled diabetes patterns.', highReasons: ['Fasting or skipped meals', 'Vomiting', 'Uncontrolled diabetes'], lowReasons: ['Negative/normal'], precautions: ['Seek medical advice promptly if ketones occur with vomiting, abdominal pain or high blood sugar.'] },
+  urine_bilirubin: { whatItIs: 'Dipstick check for bilirubin in urine.', whyTested: 'To look for liver or bile duct problems.', highReasons: ['Liver or biliary obstruction', 'Hepatitis'], lowReasons: ['Negative/normal'], precautions: ['Discuss with a doctor, especially with yellow eyes/skin or dark urine.'] },
+  urine_blood: { whatItIs: 'Dipstick check for blood or haemoglobin in urine.', whyTested: 'To screen for bleeding or haemolysis in the urinary tract.', highReasons: ['Infection', 'Stones', 'Injury', 'Menstrual contamination'], lowReasons: ['Negative/normal'], precautions: ['Medical review is advisable if persistent or painful.'] },
+  urine_nitrite: { whatItIs: 'A chemical produced by certain bacteria in urine.', whyTested: 'Dipstick screening clue for bacterial urinary infection.', highReasons: ['Bacterial urinary infection', 'Dietary nitrates'], lowReasons: ['Negative/normal'], precautions: ['Not diagnostic alone; confirm with symptoms, microscopy and a doctor.'] },
+  urine_leukocyte_esterase: { whatItIs: 'An enzyme released by white blood cells in urine.', whyTested: 'Dipstick screening clue for urinary inflammation/infection.', highReasons: ['Urinary infection or inflammation', 'Sample contamination'], lowReasons: ['Negative/normal'], precautions: ['Interpret with nitrite, pus cells and symptoms; do not self-start antibiotics.'] },
+  urine_urobilinogen_text: { whatItIs: 'Dipstick check for urobilinogen.', whyTested: 'Part of routine urine screening.', highReasons: ['Liver or blood-related conditions'], lowReasons: ['Negative/normal'], precautions: ['Interpret with the rest of the report and a doctor.'] },
+};
+
+function explanationFor(key, status) {
+  const e = TEST_EXPLANATIONS[key] || {};
+  const reasons = status === 'low' ? e.lowReasons : status === 'high' || status === 'critical' ? e.highReasons : [];
+  return {
+    whatItIs: e.whatItIs || '',
+    whyTested: e.whyTested || '',
+    possibleReasons: Array.isArray(reasons) ? reasons : [],
+    precautions: Array.isArray(e.precautions) ? e.precautions : [],
+  };
+}
+
 function extractReportValue(valueSource, def) {
   let src = valueSource;
   // Remove the test name tokens so digits inside names (B12, D3, 25-OH, HbA1c) are not read as the result.
@@ -238,6 +299,7 @@ export function analyzeReportText(text, profile = {}) {
           : statusFor(value, refLow, refHigh, def.criticalLow, def.criticalHigh);
         const unitMatch = line.match(new RegExp(UNIT_PATTERN, 'i'));
         const reference = refRange ? `${refRange.low} - ${refRange.high}` : `${def.low} - ${def.high}`;
+        const exp = explanationFor(def.key, status);
         rows.push({
           key: def.key,
           section: context,
@@ -249,6 +311,10 @@ export function analyzeReportText(text, profile = {}) {
           referenceSource: refRange ? 'report' : 'general',
           status,
           meaning: def.meaning,
+          whatItIs: exp.whatItIs,
+          whyTested: exp.whyTested,
+          possibleReasons: exp.possibleReasons,
+          precautions: exp.precautions,
           advice: status === 'low' ? def.lowAdvice : status === 'high' || status === 'critical' ? def.highAdvice : 'Within the reference range shown.',
           doctor: doctorForKey(def.key),
         });
@@ -266,6 +332,7 @@ export function analyzeReportText(text, profile = {}) {
           const word = tm[0];
           const isNormal = ['negative', 'nil', 'absent', 'not detected', 'normal'].includes(word);
           const status = isNormal ? 'normal' : 'high';
+          const exp = explanationFor(textDef.key, status);
           rows.push({
             key: textDef.key,
             section: 'urine',
@@ -277,6 +344,10 @@ export function analyzeReportText(text, profile = {}) {
             referenceSource: 'general',
             status,
             meaning: 'Urine dipstick / microscopy finding as printed on the report.',
+            whatItIs: exp.whatItIs,
+            whyTested: exp.whyTested,
+            possibleReasons: exp.possibleReasons,
+            precautions: exp.precautions,
             advice: isNormal ? 'Within the general negative/normal range shown.' : textDef.highAdvice,
             doctor: doctorForKey(textDef.key),
           });
@@ -316,6 +387,10 @@ export function analyzeReportText(text, profile = {}) {
       referenceSource: low != null ? 'report' : 'unknown',
       status,
       meaning: 'Reported lab value. Compare with the report reference range.',
+      whatItIs: '',
+      whyTested: '',
+      possibleReasons: [],
+      precautions: [],
       advice: status === 'normal' ? 'Within the reference range shown.' : status === 'unknown' ? 'No readable reference range; compare with your original report.' : 'Outside the shown reference range. Please discuss with a doctor.',
       doctor: 'General physician',
     });
@@ -519,10 +594,72 @@ export function parseFoodText(text) {
   if (additives.length > 0) healthierAlternatives.push('Compare with a product that has a shorter ingredient list.');
   if (healthierAlternatives.length === 0 && hasNutrition) healthierAlternatives.push('Compare labels of similar products for less added sugar, salt and saturated fat.');
 
+  // Category and label-derived nutritional purpose (never invent values or medical claims).
+  const foodText = `${name} ${brand} ${ingredients}`.toLowerCase();
+  const FOOD_CATEGORIES = [
+    [' Fruits & vegetables', /\b(banana|apple|mango|orange|spinach|palak|carrot|tomato|potato|onion|cucumber|cauliflower|peas|beans|okra|bhindi|lettuce|broccoli|fruit|vegetable|fresh produce)\b/],
+    [' Milk & dairy', /\b(milk|curd|yogurt|yoghurt|paneer|cheese|butter|ghee|dairy)\b/],
+    [' Cereals & grains', /\b(rice|wheat|atta|chapati|roti|oats|maize|corn|barley|millet|ragi|jowar|bajra|semolina|sooji|poha|upma|grain|cereal)\b/],
+    [' Pulses & legumes', /\b(dal|dhal|lentil|chickpea|chana|rajma|moong|urad|toor|tur dal|beans|pulse|legume|sprout)\b/],
+    [' Nuts & seeds', /\b(almond|cashew|walnut|peanut|groundnut|sesame|til|sunflower|flax|chia|pistachio|nut|seed)\b/],
+    [' Cooking oils & fats', /\b(oil|ghee|vanaspati|margarine|olive oil|mustard oil|sunflower oil)\b/],
+    [' Juices & beverages', /\b(juice|drink|beverage|soda|cola|sharbat|smoothie|tea| coffee)\b/],
+    [' Biscuits & bakery', /\b(biscuit|cookie|cracker|bread|bun|cake|pastry|bakery|rusk)\b/],
+    [' Chips & savoury snacks', /\b(chips|crisp|namkeen|bhujia|sev|popcorn|snack|fried)\b/],
+    [' Chocolates & sweets', /\b(chocolate|candy|sweet|mithai|toffee|bar)\b/],
+    [' Instant & packaged foods', /\b(instant|noodle|pasta|macaroni|ready.to.eat|packaged|mix|soup)\b/],
+  ];
+  const foodCategory = FOOD_CATEGORIES.find(([, re]) => re.test(foodText))?.[0] || (hasNutrition ? ' Packaged food' : '');
+
+  const whatGoodFor = [];
+  const healthBenefits = [];
+  if (toNumber(nutrition.protein) != null) {
+    whatGoodFor.push('Contains protein, which supports muscle maintenance and growth as part of a balanced diet.');
+    healthBenefits.push('Protein contributes to body tissue repair and normal growth.');
+  }
+  if (toNumber(nutrition.fibre) != null) {
+    whatGoodFor.push('Contains dietary fibre, which supports digestive health and helps you feel full.');
+    healthBenefits.push('Fibre supports regular bowel movements and balanced meals.');
+  }
+  if (toNumber(nutrition.calories) != null) {
+    whatGoodFor.push('Provides energy (calories) for daily activity.');
+  }
+  if (/\b(calcium|milk|curd|yogurt|paneer)\b/.test(foodText)) {
+    whatGoodFor.push('Calcium-containing foods support bone and tooth health.');
+  }
+  if (/\b(iron|palak|spinach|dal|lentil|pulse|groundnut)\b/.test(foodText)) {
+    whatGoodFor.push('Contains iron-containing ingredients that contribute to haemoglobin formation as part of an overall diet.');
+  }
+  if (/\b(potassium|banana)\b/.test(foodText)) {
+    whatGoodFor.push('Potassium-containing foods contribute to normal muscle and nerve function.');
+  }
+  if (/\b(beta.carotene|carrot)\b/.test(foodText)) {
+    whatGoodFor.push('Carrots provide beta-carotene, which the body can convert into vitamin A.');
+  }
+  if (/\b(vitamin|vit\.?)\b/.test(foodText) || /\b(fruit|vegetable)\b/.test(foodText)) {
+    whatGoodFor.push('Vitamins from foods contribute to normal body functions.');
+  }
+  if (whatGoodFor.length === 0 && hasNutrition) {
+    whatGoodFor.push('Provides the printed nutrients listed above; include it in moderation as part of a varied diet.');
+  }
+  healthBenefits.push(...whatGoodFor.slice(0, 6));
+
+  const precautions = [];
+  if (warnings.includes('highSugar')) precautions.push('High sugar value printed on the label — limit frequency and portion size, especially for children and people monitoring blood sugar.');
+  if (warnings.includes('highSodium')) precautions.push('High sodium/salt value printed on the label — watch portion size if you monitor blood pressure.');
+  if (warnings.includes('highSaturatedFat') || warnings.includes('transFat')) precautions.push('Saturated or trans fat printed on the label — prefer less frequent consumption.');
+  if (warnings.includes('highCalories')) precautions.push('Energy-dense product per the printed basis — balance with physical activity and other meals.');
+  if (additives.length > 0) precautions.push('Contains listed additives/preservatives; check the ingredient list if you prefer to limit them.');
+  if (allergens.length > 0) precautions.push('Contains declared allergen(s): ' + allergens.join(', ') + '. Avoid if allergic.');
+
   const hasAny = Boolean(name || brand || ingredients || hasNutrition || allergenText);
   return {
     name,
     brand,
+    foodCategory: clean(foodCategory),
+    whatGoodFor: [...new Set(whatGoodFor)].slice(0, 8),
+    healthBenefits: [...new Set(healthBenefits)].slice(0, 8),
+    precautions: [...new Set(precautions)].slice(0, 10),
     ingredients,
     nutrition,
     nutritionBasis,
@@ -657,10 +794,22 @@ export function parseMedicineText(text) {
   const purpose = findInLines(lines, /\b(?:used\s+for|indications?|treats?|for\s+relief\s+of)\s*[:\-]?\s*(.{5,200})$/i) ||
     findInLines(lines, /\brelief\s+of\s+(.{5,180})$/i);
 
+  const activeIngredients = generic
+    ? generic.split(/[,;+]|\band\b/i).map((x) => clean(x)).filter(Boolean).slice(0, 8)
+    : [];
+  const formWords = { tablet: 'Tablet', tab: 'Tablet', capsule: 'Capsule', cap: 'Capsule', syrup: 'Syrup', suspension: 'Oral suspension', injection: 'Injection', inj: 'Injection', drops: 'Drops', drop: 'Drops', cream: 'Topical cream', ointment: 'Topical ointment', gel: 'Topical gel', powder: 'Powder', inhaler: 'Inhaler', spray: 'Spray', solution: 'Oral/topical solution', lotion: 'Lotion' };
+  const medicineCategory = formWords[(form || '').toLowerCase()] || '';
+  const whatItIs = generic && name
+    ? `${name} is a ${medicineCategory || 'medicine'} whose printed composition lists ${generic}.`
+    : (name ? `${name} — ${medicineCategory || 'medicine'} as printed on the pack.` : '');
+
   const expired = parseExpiryDate(expiry);
   return {
     name,
     generic,
+    activeIngredients,
+    medicineCategory,
+    whatItIs,
     strength,
     form,
     expiry: clean(expiry),

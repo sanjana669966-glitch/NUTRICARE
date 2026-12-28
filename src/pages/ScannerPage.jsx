@@ -112,6 +112,40 @@ function ListBlock({ title, items, tone = 'slate' }) {
   );
 }
 
+function TextBlock({ title, text, tone = 'plain' }) {
+  if (!text) return null;
+  const tones = {
+    plain: 'rounded-xl bg-slate-50 px-3 py-2',
+    info: 'rounded-xl bg-sky-50 px-3 py-2 text-sky-950',
+    amber: 'rounded-xl bg-amber-50 px-3 py-2 text-amber-950',
+    green: 'rounded-xl bg-emerald-50 px-3 py-2 text-emerald-950',
+  };
+  return (
+    <div className={tones[tone] || tones.plain}>
+      <p className="text-xs font-extrabold uppercase tracking-wide text-slate-500">{title}</p>
+      <p className="mt-1 leading-relaxed">{text}</p>
+    </div>
+  );
+}
+
+function GroupBlock({ title, group, t }) {
+  const g = group && typeof group === 'object' ? group : {};
+  const lines = [];
+  if (g.suitability) lines.push(g.suitability);
+  if (g.ageRestrictions) lines.push(`${t('scanner.medAgeRestrictions')}: ${g.ageRestrictions}`);
+  if (g.supervisionNote) lines.push(`${t('scanner.medSupervisionNote')}: ${g.supervisionNote}`);
+  if (g.kidneyLiverNote) lines.push(`${t('scanner.medKidneyLiver')}: ${g.kidneyLiverNote}`);
+  if (g.interactionNote) lines.push(`${t('scanner.medInteractions')}: ${g.interactionNote}`);
+  if (!lines.length && !g.precautions?.length) return null;
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
+      <p className="font-extrabold text-ink-900">{title}</p>
+      {lines.map((line, i) => <p key={i} className="mt-1.5 leading-relaxed text-slate-700">{line}</p>)}
+      {g.precautions?.length > 0 && <ul className="mt-2 list-disc ps-5 space-y-1 text-slate-700">{g.precautions.map((x, i) => <li key={i}>{x}</li>)}</ul>}
+    </div>
+  );
+}
+
 function FoodResult({ result, t, ai }) {
   const r = result || {};
   const localNutrition = r.nutrition || {};
@@ -131,6 +165,7 @@ function FoodResult({ result, t, ai }) {
   const basis = r.nutritionBasis || ai?.nutritionBasis || '';
   const brand = r.brand || ai?.brandName || '';
   const productName = ai?.productName || r.name || '';
+  const category = ai?.foodCategory || r.foodCategory || '';
   const ingredients = r.ingredients || ai?.ingredients || '';
   const additives = [...new Set([...(r.additives || []), ...(ai?.additivesOrPreservatives || [])])];
   const allergens = [...new Set([...(r.allergens || []), ...(ai?.allergens || [])])];
@@ -138,25 +173,37 @@ function FoodResult({ result, t, ai }) {
   const alternatives = [...new Set([...(r.healthierAlternatives || []), ...(ai?.healthierAlternatives || [])])];
   const expiry = r.expiry || ai?.expiryDate || '';
   const storage = r.storage || ai?.storage || '';
-  const suitabilityKey = ai?.suitability || r.suitability || '';
-  const suitabilityLabel = suitabilityKey && t(`scanner.${suitabilityKey}`) !== `scanner.${suitabilityKey}` ? t(`scanner.${suitabilityKey}`) : suitabilityKey;
-  const unclear = (ai?.unclear?.length > 0) || r.isUnclear || (rows.length === 0 && !ingredients && !productName);
+  const whatGoodFor = [...new Set([...(ai?.whatGoodFor?.length ? ai.whatGoodFor : (r.whatGoodFor || []))])];
+  const healthBenefits = [...new Set([...(ai?.healthBenefits?.length ? ai.healthBenefits : (r.healthBenefits || []))])];
+  const howToUse = ai?.howToUseHealthy || [];
+  const combinations = ai?.healthyCombinations || [];
+  const precautions = [...new Set([...(r.precautions || []), ...(ai?.precautions || [])])];
+  const sf = ai?.suitableFor || {};
+  const suitabilityRows = [
+    [t('scanner.suitableChildren'), sf.children], [t('scanner.suitableAdults'), sf.adults],
+    [t('scanner.suitableElderly'), sf.elderly], [t('scanner.suitableWeight'), sf.weightManagement],
+    [t('scanner.suitableProtein'), sf.proteinNeeds], [t('scanner.suitableIron'), sf.ironNeeds],
+    [t('scanner.suitableFibre'), sf.fibreNeeds],
+  ].filter(([, v]) => v);
+  const finalSummary = ai?.finalSummary || ai?.summary || '';
+  const unclear = (ai?.unclear?.length > 0) || r.isUnclear || (!productName && !ingredients && rows.length === 0);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 text-sm">
       {unclear && <Alert type="warning"><p className="font-bold">{t('scanner.uploadClearerImage')}</p><p className="mt-1 text-xs">{t('scanner.notVisible')}</p></Alert>}
-      {(productName || brand) && (
-        <div className="rounded-2xl bg-slate-50 p-4 text-sm">
-          {productName && <p><span className="font-bold">{t('scanner.productName')}:</span> {productName}</p>}
-          {brand && <p className="mt-1"><span className="font-bold">{t('scanner.brandName')}:</span> {brand}</p>}
-        </div>
-      )}
-      {ingredients && <p className="text-sm leading-relaxed"><span className="font-bold">{t('scanner.ingredients')}:</span> {ingredients}</p>}
-      {rows.length > 0 && (
-        <div>
-          <p className="text-sm font-bold text-ink-900">
-            {t('scanner.nutrition')}{basis ? ` — ${t('scanner.nutritionBasis')}: ${basis}` : ''}
-          </p>
+      {ai?.unclear?.length > 0 && <ListBlock title={t('scanner.notVisible')} items={ai.unclear} tone="slate" />}
+
+      <div className="rounded-2xl bg-slate-50 p-4">
+        <p className="font-extrabold text-ink-900">1. {t('scanner.productName')}</p>
+        {productName && <p className="mt-1"><span className="font-semibold">{t('scanner.productName')}:</span> {productName}</p>}
+        {brand && <p className="mt-1"><span className="font-semibold">{t('scanner.brandName')}:</span> {brand}</p>}
+        {!productName && !brand && <p className="mt-1 text-slate-500">{t('scanner.notFound')}</p>}
+      </div>
+      {category && <TextBlock title={`2. ${t('scanner.foodCategory')}`} text={category} />}
+      {ingredients && <TextBlock title={`3. ${t('scanner.ingredients')}`} text={ingredients} />}
+      <div>
+        <p className="font-extrabold text-ink-900">4. {t('scanner.nutrition')}{basis ? ` — ${t('scanner.nutritionBasis')}: ${basis}` : ''}</p>
+        {rows.length > 0 ? (
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
             {rows.map(([label, value]) => (
               <div key={label} className="flex justify-between rounded-xl bg-brand-50 px-3 py-2 text-sm">
@@ -165,29 +212,32 @@ function FoodResult({ result, t, ai }) {
               </div>
             ))}
           </div>
-          {!basis && <p className="mt-1 text-xs text-slate-500">{t('scanner.notVisible')}</p>}
+        ) : <p className="mt-1 text-slate-500">{t('scanner.notVisible')}</p>}
+      </div>
+      {whatGoodFor.length > 0 && <ListBlock title={`5. ${t('scanner.whatGoodFor')}`} items={whatGoodFor} tone="green" />}
+      {healthBenefits.length > 0 && <ListBlock title={`6. ${t('scanner.healthBenefits')}`} items={healthBenefits} tone="green" />}
+      {howToUse.length > 0 && <ListBlock title={`7. ${t('scanner.howToUseHealthy')}`} items={howToUse} />}
+      {combinations.length > 0 && <ListBlock title={`8. ${t('scanner.healthyCombinations')}`} items={combinations} />}
+      {suitabilityRows.length > 0 && (
+        <div className="rounded-2xl bg-slate-50 p-4">
+          <p className="font-extrabold text-ink-900">9. {t('scanner.suitabilityGroups')}</p>
+          <div className="mt-2 space-y-1.5">
+            {suitabilityRows.map(([label, text]) => <p key={label}><span className="font-semibold">{label}:</span> {text}</p>)}
+          </div>
         </div>
       )}
-      {(allergens.length > 0 || r.allergenText) && (
-        <Alert type="warning">
-          <p className="font-bold">{t('scanner.allergens')}</p>
-          <p className="mt-1 text-sm">{r.allergenText || allergens.join(', ')}</p>
-          {r.mayContain?.length > 0 && <p className="mt-1 text-xs">{t('scanner.mayContain')}: {r.mayContain.join(', ')}</p>}
-        </Alert>
-      )}
-      {additives.length > 0 && <ListBlock title={t('scanner.additives')} items={additives} tone="amber" />}
-      {caution.length > 0 && <ListBlock title={t('scanner.cautionIngredients')} items={caution} tone="amber" />}
-      {(expiry || storage) && (
-        <div className="rounded-2xl bg-slate-50 p-4 text-sm">
-          <p className="font-bold">{t('scanner.expiryStorage')}</p>
-          {expiry && <p className="mt-1"><span className="font-semibold">{t('scanner.expiryDate')}:</span> {expiry}</p>}
-          {storage && <p className="mt-1"><span className="font-semibold">{t('scanner.storage')}:</span> {storage}</p>}
+      {(precautions.length > 0 || additives.length > 0 || allergens.length > 0 || caution.length > 0 || expiry || storage) && (
+        <div className="space-y-2 rounded-2xl bg-amber-50/70 p-4">
+          <p className="font-extrabold text-amber-950">10. {t('scanner.foodPrecautions')}</p>
+          {precautions.map((p, i) => <p key={i} className="leading-relaxed">{p}</p>)}
+          {allergens.length > 0 && <p><span className="font-semibold">{t('scanner.allergens')}:</span> {r.allergenText || allergens.join(', ')}{r.mayContain?.length > 0 ? ` (${t('scanner.mayContain')}: ${r.mayContain.join(', ')})` : ''}</p>}
+          {additives.length > 0 && <p><span className="font-semibold">{t('scanner.additives')}:</span> {additives.join(', ')}</p>}
+          {caution.length > 0 && <ul className="list-disc ps-5">{caution.map((c, i) => <li key={i}>{typeof c === 'string' ? c : `${c.item}: ${c.reason}${c.whoShouldLimit ? ` (${c.whoShouldLimit})` : ''}`}</li>)}</ul>}
+          {(expiry || storage) && <p><span className="font-semibold">{t('scanner.expiryStorage')}:</span> {[expiry && `${t('scanner.expiryDate')}: ${expiry}`, storage && `${t('scanner.storage')}: ${storage}`].filter(Boolean).join(' · ')}</p>}
         </div>
       )}
-      {suitabilityLabel && <Alert type="info"><p className="font-bold">{t('scanner.suitability')}</p><p className="mt-1 text-sm">{suitabilityLabel}</p></Alert>}
-      {alternatives.length > 0 && <ListBlock title={t('scanner.healthierAlternatives')} items={alternatives} tone="emerald" />}
-      {ai?.unclear?.length > 0 && <ListBlock title={t('scanner.notVisible')} items={ai.unclear} tone="slate" />}
-      <Alert type="info"><p className="font-bold">{t('scanner.simpleExplanation')}</p><p className="mt-1 text-sm">{ai?.summary || (rows.length || ingredients ? t('scanner.foodDisclaimer') : t('scanner.notFound'))}</p></Alert>
+      {alternatives.length > 0 && <ListBlock title={`11. ${t('scanner.healthierAlternatives')}`} items={alternatives} tone="emerald" />}
+      <Alert type="info"><p className="font-bold">12. {t('scanner.finalSummary')}</p><p className="mt-1">{finalSummary || (rows.length || ingredients ? t('scanner.foodDisclaimer') : t('scanner.notFound'))}</p></Alert>
     </div>
   );
 }
@@ -196,42 +246,63 @@ function MedicineResult({ result, t, ai }) {
   if (!result && !ai) return null;
   const r = result || {};
   const a = ai || {};
-  const fields = [
-    [t('scanner.brandName'), a.brandName || r.name],
-    [t('scanner.genericName'), a.genericName || r.generic],
-    [t('scanner.strength'), a.strength || r.strength],
-    [t('scanner.medicineType'), a.form || r.form],
-    [t('scanner.commonUse'), (a.commonUses || []).join(', ') || r.purpose],
-    [t('scanner.meaning'), a.howItWorks],
-    [t('scanner.sideEffects'), (a.commonSideEffects || []).join(', ')],
-    [t('scanner.storage'), a.storage || r.storage],
-    [t('scanner.expiryDate'), a.expiryDate || r.expiry],
-    [t('scanner.manufactureDate'), a.manufactureDate || r.mfg],
-    [t('scanner.prescriptionOnly'), a.prescriptionStatus || r.schedule],
-    [t('scanner.allergens'), (a.allergyWarnings || []).join(', ') || r.allergens],
-    [t('scanner.warnings'), (a.precautions || []).join('; ') || r.warningText],
-  ].filter(([, v]) => v && String(v).trim());
+  const name = a.brandName || r.name || '';
+  const generic = a.genericName || r.generic || '';
+  const active = a.activeIngredients?.length ? a.activeIngredients : (r.activeIngredients || []);
+  const category = a.medicineCategory || r.medicineCategory || a.form || r.form || '';
+  const strength = a.strength || r.strength || '';
+  const identityLines = [generic && `${t('scanner.genericName')}: ${generic}`, active.length > 0 && `${t('scanner.medActiveIngredients')}: ${active.join(', ')}`, category && `${t('scanner.medCategory')}: ${category}`, strength && `${t('scanner.strength')}: ${strength}`, (a.prescriptionStatus || r.schedule) && `${t('scanner.prescriptionOnly')}: ${a.prescriptionStatus || r.schedule}`, (a.expiryDate || r.expiry) && `${t('scanner.expiryDate')}: ${a.expiryDate || r.expiry}`, (a.manufactureDate || r.mfg) && `${t('scanner.manufactureDate')}: ${a.manufactureDate || r.mfg}`, (a.storage || r.storage) && `${t('scanner.storage')}: ${a.storage || r.storage}`].filter(Boolean);
+  const usedFor = a.usedFor?.length ? a.usedFor : (a.commonUses?.length ? a.commonUses : (r.purpose ? [r.purpose] : []));
+  const conditions = a.symptomsOrConditions || [];
+  const sideEffects = a.commonSideEffects || [];
+  const serious = a.seriousWarnings || [];
+  const warnings = [
+    ...(a.allergyWarnings || []),
+    ...(a.interactions || []),
+    ...(a.avoidOrCaution || []),
+    ...(a.precautions || []),
+    ...(a.notIntendedFor?.length ? [a.notIntendedFor.join('; ')] : []),
+    ...(r.warningText ? [r.warningText] : []),
+  ];
   const expiryValue = String(a.expiryDate || r.expiry || '');
   const expiryYear = Number((expiryValue.match(/20\d{2}/) || [])[0]);
   const expired = r.expired === true || Boolean(expiryYear && expiryYear < new Date().getFullYear());
+  const unclear = r.isUnclear || a.unclear?.length > 0 || !name;
+
   return (
     <div className="space-y-4 text-sm">
+      {unclear && <Alert type="warning"><p className="font-bold">{t('scanner.uploadClearerImage')}</p><p className="mt-1">{t('scanner.medIdentityUnclear')}</p>{a.unclear?.length > 0 && <ul className="mt-2 list-disc ps-5">{a.unclear.map((u, i) => <li key={i}>{u}</li>)}</ul>}</Alert>}
       {a.summary && <Alert type="info"><p className="font-bold">{t('scanner.simpleExplanation')}</p><p className="mt-1">{a.summary}</p></Alert>}
-      {(r.isUnclear || a.unclear?.length > 0) && <Alert type="warning"><p className="font-bold">{t('scanner.uploadClearerImage')}</p>{a.unclear?.length > 0 && <ul className="mt-2 list-disc ps-5">{a.unclear.map((u, i) => <li key={i}>{u}</li>)}</ul>}</Alert>}
-      {fields.length === 0 ? <p className="text-slate-500">{t('scanner.notFound')}</p> : (
-        <div className="grid gap-2">
-          {fields.map(([label, value]) => (
-            <div key={label} className="rounded-xl bg-slate-50 px-3 py-2">
-              <p className="text-xs font-bold uppercase tracking-wide text-slate-500">{label}</p>
-              <p className="mt-1 text-slate-800">{value}</p>
-            </div>
-          ))}
+
+      <div className="rounded-2xl bg-slate-50 p-4">
+        <p className="font-extrabold text-ink-900">1. {t('scanner.medName')}</p>
+        <p className="mt-1 text-base font-bold">{name || t('scanner.notFound')}</p>
+        {identityLines.map((line, i) => <p key={i} className="mt-1 text-slate-700">{line}</p>)}
+      </div>
+      <TextBlock title={`2. ${t('scanner.medWhatIs')}`} text={a.whatItIs || r.whatItIs} tone="info" />
+      {usedFor.length > 0 && <ListBlock title={`3. ${t('scanner.medUsedFor')}`} items={usedFor} tone="green" />}
+      {conditions.length > 0 && <ListBlock title={`4. ${t('scanner.medConditions')}`} items={conditions} />}
+      <TextBlock title={`5. ${t('scanner.medHowWorks')}`} text={a.howItWorks} tone="info" />
+      {(a.mainPurpose || a.benefits?.length > 0) && (
+        <div className="space-y-2">
+          {a.mainPurpose && <TextBlock title={`6. ${t('scanner.medPurpose')}`} text={a.mainPurpose} />}
+          {a.benefits?.length > 0 && <ListBlock title={t('scanner.medBenefits')} items={a.benefits} tone="green" />}
         </div>
       )}
-      {a.ageWarnings?.length > 0 && <Alert type="warning"><p className="font-bold">{t('scanner.precautions')}</p><ul className="mt-2 list-disc ps-5">{a.ageWarnings.map((w, i) => <li key={i}>{w}</li>)}</ul></Alert>}
-      {(expired || a.expiredConcern) && <Alert type="danger"><p className="font-bold">{t('scanner.expiredWarning')}</p>{a.expiredConcern && <p className="mt-1">{a.expiredConcern}</p>}</Alert>}
+      <GroupBlock title={`7. ${t('scanner.medChildren')}`} group={a.children} t={t} />
+      <GroupBlock title={`8. ${t('scanner.medAdults')}`} group={a.adults} t={t} />
+      <GroupBlock title={`9. ${t('scanner.medElderly')}`} group={a.elderly} t={t} />
+      {sideEffects.length > 0 && <ListBlock title={`10. ${t('scanner.medSideEffects')}`} items={sideEffects} tone="amber" />}
+      <div className="space-y-2">
+        <p className="font-extrabold text-ink-900">11. {t('scanner.medWarnings')}</p>
+        {serious.length > 0 && <ListBlock title={t('scanner.medSeriousWarnings')} items={serious} tone="red" />}
+        {warnings.length > 0 && <ListBlock title={t('scanner.medWarnings')} items={[...new Set(warnings)]} tone="amber" />}
+        {a.howToUseSafely?.length > 0 && <ListBlock title={t('scanner.medHowToUse')} items={a.howToUseSafely} />}
+        {(expired || a.expiredConcern) && <Alert type="danger"><p className="font-bold">{t('scanner.expiredWarning')}</p>{a.expiredConcern && <p className="mt-1">{a.expiredConcern}</p>}</Alert>}
+        <Alert type="warning">{t('scanner.medFollowPrescribed')}</Alert>
+      </div>
+      <Alert type="info"><p className="font-bold">12. {t('scanner.medWhenToConsult')}</p><p className="mt-1">{t('scanner.consultDoctorMedicine')}</p></Alert>
       <Alert type="warning"><p className="font-bold">{t('scanner.medicineSafety')}</p><p className="mt-1">{t('scanner.medicineDisclaimer')}</p></Alert>
-      <Alert type="info">{t('scanner.consultDoctorMedicine')}</Alert>
     </div>
   );
 }
@@ -242,8 +313,10 @@ function ReportResult({ parsed, t, ai }) {
   const critical = rows.filter((r) => r.status === 'critical');
   if (!rows.length && !ai) return <p className="text-sm text-slate-500">{t('scanner.notFound')}</p>;
   const category = parsed?.category || ai?.reportCategory || '';
-  const categoryLabel = category && t(`scanner.reportCategory${category.charAt(0).toUpperCase()}${category.slice(1)}`) !== `scanner.reportCategory${category.charAt(0).toUpperCase()}${category.slice(1)}`
-    ? t(`scanner.reportCategory${category.charAt(0).toUpperCase()}${category.slice(1)}`) : '';
+  const categoryKey = `scanner.reportCategory${category.charAt(0).toUpperCase()}${category.slice(1)}`;
+  const categoryLabel = category && t(categoryKey) !== categoryKey ? t(categoryKey) : '';
+  const params = ai?.parameters || [];
+
   return (
     <div className="space-y-4">
       {categoryLabel && <Alert type="info"><p className="text-sm"><span className="font-bold">{t('scanner.docType')}:</span> {categoryLabel}</p></Alert>}
@@ -271,10 +344,31 @@ function ReportResult({ parsed, t, ai }) {
                 <td className="py-2 pe-2">{row.unit || '—'}</td>
                 <td className="py-2 pe-2 text-slate-500">{row.reference || '—'}{row.referenceSource === 'general' ? <span className="ms-1 text-[10px]">({t('scanner.referenceSourceGeneral')})</span> : ''}</td>
                 <td className="py-2 pe-2"><StatusBadge status={row.status || 'unknown'} t={t} /></td>
-                <td className="py-2 text-slate-600">{row.meaning || ''}</td>
+                <td className="py-2 text-slate-600">{row.whatItIs || row.meaning || ''}</td>
               </tr>
             ))}</tbody>
           </table>
+        </div>
+      )}
+
+      {params.length > 0 && (
+        <div className="space-y-3">
+          <h4 className="font-extrabold text-ink-900">{t('scanner.parameterDetails')}</h4>
+          {params.map((p, i) => (
+            <div key={i} className="rounded-2xl border border-brand-100 bg-white p-4 text-sm">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-bold text-ink-900">{p.name}</span>
+                {p.reportedValue && <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-bold">{p.reportedValue}{p.referenceRange ? ` (ref: ${p.referenceRange})` : ''}</span>}
+                {p.status && <StatusBadge status={p.status} t={t} />}
+              </div>
+              {p.whatItIs && <p className="mt-2"><span className="font-semibold">{t('scanner.testWhatIs')}</span> {p.whatItIs}</p>}
+              {p.whyTested && <p className="mt-1"><span className="font-semibold">{t('scanner.testWhy')}</span> {p.whyTested}</p>}
+              {p.whatItMeans && <p className="mt-1"><span className="font-semibold">{t('scanner.meaning')}:</span> {p.whatItMeans}</p>}
+              {p.possibleReasons?.length > 0 && <p className="mt-1"><span className="font-semibold">{t('scanner.testPossibleReasons')}:</span> {p.possibleReasons.join('; ')}</p>}
+              {p.precautions?.length > 0 && <p className="mt-1"><span className="font-semibold">{t('scanner.testPrecautions')}:</span> {p.precautions.join('; ')}</p>}
+              {p.doctor && <p className="mt-1 text-slate-600"><span className="font-semibold">{t('scanner.doctorLabel')}:</span> {p.doctor}</p>}
+            </div>
+          ))}
         </div>
       )}
 
@@ -289,13 +383,17 @@ function ReportResult({ parsed, t, ai }) {
         <div className="space-y-3">
           <h4 className="font-extrabold text-ink-900">{t('scanner.abnormalFindings')} / {t('scanner.precautions')}</h4>
           {abnormal.slice(0, 12).map((row, i) => {
-            const aiMatch = (ai?.abnormalFindings || []).find((f) => f.test && row.test.toLowerCase().includes(String(f.test).toLowerCase().slice(0, 4)));
+            const aiMatch = (ai?.abnormalFindings || []).find((f) => f.test && row.test.toLowerCase().includes(String(f.test).toLowerCase().slice(0, 4))) ||
+              params.find((p) => p.name && (row.test.toLowerCase().includes(p.name.toLowerCase().slice(0, 4)) || p.name.toLowerCase().includes(row.test.toLowerCase().slice(0, 4))));
             return (
               <div key={i} className="rounded-2xl border border-amber-100 bg-amber-50/50 p-3 text-sm">
                 <div className="flex flex-wrap items-center gap-2"><span className="font-bold text-ink-900">{row.test}</span><StatusBadge status={row.status} t={t} /></div>
+                {row.whatItIs && <p className="mt-1 text-slate-700"><span className="font-semibold">{t('scanner.testWhatIs')}:</span> {row.whatItIs}</p>}
+                {row.whyTested && <p className="mt-1 text-slate-700"><span className="font-semibold">{t('scanner.testWhy')}:</span> {row.whyTested}</p>}
                 <p className="mt-1 text-slate-700"><span className="font-semibold">{t('scanner.advice')}:</span> {row.advice}</p>
-                {aiMatch?.whatItMayMean && <p className="mt-1 text-slate-700"><span className="font-semibold">{t('scanner.meaning')}:</span> {aiMatch.whatItMayMean}</p>}
-                {aiMatch?.foodLifestyleTips?.length > 0 && <p className="mt-1 text-slate-700"><span className="font-semibold">{t('scanner.recommendedFood')}:</span> {aiMatch.foodLifestyleTips.join(' ')}</p>}
+                {(aiMatch?.whatItMayMean || aiMatch?.whatItMeans) && <p className="mt-1 text-slate-700"><span className="font-semibold">{t('scanner.meaning')}:</span> {aiMatch.whatItMayMean || aiMatch.whatItMeans}</p>}
+                {(row.possibleReasons?.length > 0 || aiMatch?.possibleReasons?.length > 0) && <p className="mt-1 text-slate-700"><span className="font-semibold">{t('scanner.testPossibleReasons')}:</span> {(row.possibleReasons?.length ? row.possibleReasons : aiMatch?.possibleReasons || []).join('; ')}</p>}
+                {(row.precautions?.length > 0 || aiMatch?.foodLifestyleTips?.length > 0 || aiMatch?.precautions?.length > 0) && <p className="mt-1 text-slate-700"><span className="font-semibold">{t('scanner.testPrecautions')}:</span> {(row.precautions?.length ? row.precautions : [...(aiMatch?.foodLifestyleTips || []), ...(aiMatch?.precautions || [])]).join('; ')}</p>}
                 <p className="mt-1 text-slate-600"><span className="font-semibold">{t('scanner.doctorLabel')}:</span> {aiMatch?.doctor || row.doctor}</p>
               </div>
             );
@@ -303,7 +401,7 @@ function ReportResult({ parsed, t, ai }) {
         </div>
       )}
 
-      <Alert type="warning"><p className="font-bold">{t('scanner.generalGuidance')}</p><p className="mt-1 text-sm">{t('scanner.precautions')}: {t('suggestions.hydrationTip')} {t('report.nextStep2')}</p>{ai?.doctorAdvice && <p className="mt-2 text-sm">{ai.doctorAdvice}</p>}</Alert>
+      <Alert type="warning"><p className="font-bold">{t('scanner.generalGuidance')}</p><p className="mt-1 text-sm">{t('scanner.reportFollowUp')}</p>{ai?.doctorAdvice && <p className="mt-2 text-sm">{ai.doctorAdvice}</p>}</Alert>
       <Alert type="danger"><p className="font-bold">{t('scanner.noDiagnosis')}</p><p className="mt-1 text-sm">{ai?.disclaimer || t('scanner.reportDisclaimer')}</p></Alert>
     </div>
   );
@@ -357,8 +455,10 @@ function XrayResult({ parsed, t, ai, hasImage }) {
       {a.simpleExplanation && <Alert type="info"><p className="font-bold">{t('scanner.simpleExplanation')}</p><p className="mt-1">{a.simpleExplanation}</p></Alert>}
       <ListBlock title={t('scanner.xrayNormalAppearing')} items={a.normalAppearing} tone="emerald" />
       {(a.suspectedAbnormalities?.length > 0) && <ListBlock title={t('scanner.xraySuspected')} items={a.suspectedAbnormalities} tone="amber" />}
+      {(a.possibleProblems?.length > 0) && <ListBlock title={t('scanner.xrayPossibleProblems')} items={a.possibleProblems} tone="amber" />}
       {confirmedFindings.length > 0 && <ListBlock title={t('scanner.xrayConfirmedReport')} items={confirmedFindings} tone="slate" />}
       {(a.limitations?.length > 0) && <ListBlock title={t('scanner.xrayLimitations')} items={a.limitations} tone="amber" />}
+      {(a.precautionsAndNextSteps?.length > 0) && <ListBlock title={t('scanner.xrayNextSteps')} items={a.precautionsAndNextSteps} />}
       {a.urgency && <Alert type="danger"><p className="font-bold">{t('scanner.urgentAttention')}</p><p className="mt-1">{a.urgency}</p></Alert>}
       <Alert type="info"><p className="font-bold">{t('scanner.xraySpecialist')}</p><p className="mt-1">{specialist} ({t('scanner.verifyWithDoctor')})</p></Alert>
       <Alert type="warning"><p className="font-bold">{t('scanner.radiologistNote')}</p><p className="mt-1">{ai?.disclaimer || t('scanner.xrayDisclaimer')}</p></Alert>
@@ -480,9 +580,7 @@ export default function ScannerPage() {
         } else {
           setAiStatus('loading');
           try {
-            const shouldSendImage = file.type.startsWith('image/') && (
-              active === 'xray' || active === 'medicine' || active === 'food' || extracted.trim().length < 60
-            );
+            const shouldSendImage = file.type.startsWith('image/');
             const imageDataUrl = shouldSendImage ? await makeImageDataUrl(file, active === 'xray' ? 1600 : 1280).catch(() => '') : '';
             const ai = await analyzeScanWithAI({
               type: active,
@@ -490,6 +588,7 @@ export default function ScannerPage() {
               extractedText: extracted,
               imageDataUrl,
               profile: {
+                barcode: barcode || undefined,
                 age: profile?.age,
                 gender: profile?.gender,
                 allergies: profile?.allergies,
@@ -714,7 +813,7 @@ export default function ScannerPage() {
         </CardShell>
 
         <CardShell title={t('scanner.extractedTitle')} subtitle={t('scanner.reviewNote')}>
-          {scannedAt && <p className="mb-3 text-xs font-semibold text-slate-500">{t('history.date')}: {formatDate(scannedAt, language)}</p>}
+          {scannedAt && <p className="mb-3 text-xs font-semibold text-slate-500">{t('history.dateLabel')}: {formatDate(scannedAt, language)}</p>}
           {busy && <Spinner label={aiStatus === 'loading' ? t('scanner.aiLoading') : t('scanner.scanning')} />}
           {!busy && !text && !parsed && <p className="text-sm text-slate-500">{t('scanner.notFound')}</p>}
           {!busy && (text || parsed) && (
@@ -729,12 +828,15 @@ export default function ScannerPage() {
                   parts.push(t('scanner.reportDisclaimer'));
                 } else if (active === 'medicine' && (parsed || aiAnalysis)) {
                   parts.push([aiAnalysis?.brandName || parsed?.name, aiAnalysis?.genericName || parsed?.generic, aiAnalysis?.strength || parsed?.strength, aiAnalysis?.form || parsed?.form].filter(Boolean).join(' '));
+                  if (aiAnalysis?.whatItIs) parts.push(aiAnalysis.whatItIs);
+                  (aiAnalysis?.usedFor || []).slice(0, 3).forEach((u) => parts.push(u));
                   if (aiAnalysis?.summary) parts.push(aiAnalysis.summary);
                   parts.push(t('scanner.medicineDisclaimer'));
                 } else if (active === 'food' && (parsed || aiAnalysis)) {
                   parts.push([aiAnalysis?.productName || parsed?.name, parsed?.nutritionBasis, parsed?.ingredients].filter(Boolean).join('. '));
                   (parsed?.warnings || []).forEach((w) => parts.push(t('scanner.' + w) || w));
-                  if (aiAnalysis?.summary) parts.push(aiAnalysis.summary);
+                  (aiAnalysis?.whatGoodFor || []).slice(0, 3).forEach((u) => parts.push(u));
+                  if (aiAnalysis?.finalSummary || aiAnalysis?.summary) parts.push(aiAnalysis.finalSummary || aiAnalysis.summary);
                   parts.push(t('scanner.foodDisclaimer'));
                 } else if (active === 'xray' && (parsed || aiAnalysis)) {
                   parts.push([t('scanner.xrayIdentifiedType'), aiAnalysis?.xrayType || parsed?.xrayTypeLabel, aiAnalysis?.bodyPart || parsed?.bodyPart].filter(Boolean).join(' '));
