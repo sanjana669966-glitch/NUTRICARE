@@ -9,13 +9,13 @@ NUTRICARE is a complete, responsive, multilingual health and nutrition awareness
 
 ## Features
 
-- **5-language support:** English, Telugu (తెలుగు), Kannada (ಕನ್ನಡ), Hindi (हिन्दी), Urdu (اردو) with full UI translation and RTL layout for Urdu.
+- **7-language support:** English, Telugu (తెలుగు), Kannada (ಕನ್ನಡ), Hindi (हिन्दी), Tamil (தமிழ்), Malayalam (മലയാളം), Urdu (اردو) with full UI translation and RTL layout for Urdu.
 - **8-stage flow:** Home/Registration → Dashboard → Scanner → Sectors → Sector Info → Assessment → Suggestions → Doctor Guidance → Report/History.
 - **6 health sectors:** Nutritional Deficiencies, Dehydration & Hydration, Malnutrition & Healthy Diet, Blood Pressure Awareness, Diabetes Awareness, Low Haemoglobin/Anaemia.
 - **Sector-specific content:** Definitions, causes, symptoms, body effects, complications, prevention, helpful foods, and doctor-consultation guidance per sector.
 - **7-question awareness questionnaire per sector** with Yes/No/Sometimes answers, additional symptom text, progress indicator, validation, and emergency warning banner. No diagnosis or severity scoring.
 - **Personalized food guidance:** Food preference selection and a daily Indian-food timetable (morning/lunch/evening/night). Includes clear notes that whole fruits are not always replaceable by juices and that needs differ.
-- **Scanner:** Food packet/grocery OCR, prescription OCR (review-only, never medicine-change advice), X-ray upload/view with radiologist warning (no image diagnosis), medical report OCR with detected values.
+- **Scanner (5 categories):** Food/grocery labels (brand, ingredients, nutrition with printed basis, additives, allergens, expiry/storage, suitability and alternatives), medicine packs (readable label details, expiry/schedule warnings; no dosage advice), X-rays (type/body-part identification, optional consented vision-AI visual observations separated from suspected and radiologist-report findings, limitations and specialist suggestion), blood/urine/other lab reports (deterministic numeric status with printed report ranges preferred), and other documents. Prescription scanning is not included.
 - **Firebase integration:** Auth, Firestore collections, Storage uploads, security rules. **Demo mode** works without Firebase credentials using local browser storage.
 - **PDF report:** Downloadable multilingual summary rendered from the report view.
 - **Responsive UI:** Mobile, tablet, desktop; accessible contrast; loading/error/empty states; image fallbacks.
@@ -41,6 +41,9 @@ nutricare/
 ├── .env.example
 ├── .gitignore
 ├── README.md
+├── api/
+│   ├── assistant.js                 # Secure server-side AI Voice Assistant endpoint
+│   └── scan.js                      # Secure server-side scanner AI (vision for X-rays, consent + Firebase auth required)
 ├── firebase.rules.firestore
 ├── firebase.rules.storage
 ├── index.html
@@ -77,6 +80,7 @@ nutricare/
     │   └── UI.jsx
     ├── context/
     │   ├── AppProvider.jsx
+    │   ├── AssistantProvider.jsx
     │   └── LanguageProvider.jsx
     ├── data/
     │   ├── images.js
@@ -100,18 +104,23 @@ nutricare/
     │   ├── SectorsPage.jsx
     │   └── SuggestionsPage.jsx
     ├── services/
+    │   ├── assistantEngine.js
     │   ├── authService.js
     │   ├── dataService.js
     │   ├── firebase.js
     │   ├── localStore.js
     │   ├── ocrService.js
     │   ├── pdfService.js
-    │   └── storageService.js
+    │   ├── scanAiService.js
+    │   ├── storageService.js
+    │   └── voiceService.js
     ├── translations/
     │   ├── en.json
     │   ├── te.json
     │   ├── kn.json
     │   ├── hi.json
+    │   ├── ta.json
+    │   ├── ml.json
     │   └── ur.json
     └── utils/
         └── helpers.js
@@ -156,7 +165,7 @@ GitHub Pages has no server-side SPA rewrite, so `public/404.html` and the inline
 
 ## Public Deployment (Vercel / Netlify alternative)
 
-The project is a client-side React + Vite app. There is no separate backend to deploy: Firebase supplies Auth, Firestore and Storage directly from the browser. `vercel.json` already contains the SPA rewrite, so refreshing `/dashboard`, `/scanner`, `/report`, etc. serves `index.html` correctly.
+The frontend is a client-side React + Vite app; Firebase supplies Auth, Firestore and Storage directly from the browser. Optional secure AI features (`/api/assistant.js` and `/api/scan.js`) run server-side, so deploy those API functions with your host (e.g. Vercel Functions) and set the server-only environment variables there. `vercel.json` already contains the SPA rewrite, so refreshing `/dashboard`, `/scanner`, `/report`, etc. serves `index.html` correctly.
 
 ### 1. Upload to GitHub
 
@@ -198,7 +207,7 @@ If using Netlify instead, `netlify.toml` and `public/_redirects` already set `np
 Open the real HTTPS URL (not localhost) and test at 320, 375, 425, 768, 1024 and 1440 px using browser dev tools or real devices:
 
 - Android Chrome, iPhone Safari, tablet, Windows Chrome/Edge/Firefox, macOS Chrome/Safari/Firefox.
-- Check registration, all five languages, Urdu RTL, all six sectors, questionnaire, symptom text, diet preferences, all four scanner types, save/delete history, PDF download, sign-in/logout, and page refresh on deep routes.
+- Check registration, all seven languages, Urdu RTL, all six sectors, questionnaire, symptom text, diet preferences, all five scanner types (food, medicine, X-ray, report, other), save/delete history, PDF download, sign-in/logout, and page refresh on deep routes.
 - Check DevTools Console for errors and the Network tab for failed image/Firebase requests.
 
 > A public URL only exists after a successful Vercel/Netlify deployment. This README and the local build are deployment preparation, not proof of publication.
@@ -243,10 +252,10 @@ NUTRICARE works in **Demo Mode** without Firebase. To enable real Auth/Firestore
 
 ## How to Test
 
-1. **Language:** On Home, switch English/Telugu/Kannada/Hindi/Urdu. Confirm nav, form, buttons, errors change. Urdu should render RTL. Reload page – language persists.
+1. **Language:** On Home, switch between all seven languages. Confirm nav, form, buttons, errors change. Urdu should render RTL. Reload page – language persists.
 2. **Registration:** Submit empty/invalid form to see validation. Register valid details; confirm redirect to Dashboard.
 3. **Dashboard:** Verify profile card, History/Scanner cards, Next button to Sectors, recent activity.
-4. **Scanner:** Upload image/PDF for each type. Check progress, preview, OCR extraction, demo sample, save, delete. X-ray shows radiologist warning and no diagnosis. Prescription shows no-medicine-change warning.
+4. **Scanner:** Upload image/PDF for each of the five types. Check progress, preview, OCR extraction, demo sample, save, delete. Food shows nutrition basis, additives/allergens and alternatives; medicine shows readable label details, expiry warning and no-dosage disclaimer; X-ray identifies/confirms type and body part, optionally uses consented vision AI for cautious visual observations, and separates suspected findings from radiologist-report findings with limitations and a suggested specialist; reports show deterministic numeric status with printed ranges preferred.
 5. **Sectors:** Open each of 6 cards; confirm sector-specific info changes on Sector Info page.
 6. **Assessment:** Answer 7 sector-specific questions; try continuing with missing answer to see validation; add additional symptoms; check progress.
 7. **Suggestions:** Select food preferences; review daily timetable; confirm whole-fruit/individual-needs/no-supplement notes.
@@ -256,10 +265,11 @@ NUTRICARE works in **Demo Mode** without Firebase. To enable real Auth/Firestore
 ## External APIs / Credentials
 
 - **Firebase** (optional): Auth, Firestore, Storage – requires `.env` config.
+- **Secure AI backend** (optional): `OPENAI_API_KEY`, `OPENAI_MODEL`, optional `OPENAI_VISION_MODEL` (X-ray vision analysis), `FIREBASE_PROJECT_ID` (ID-token verification), and `CORS_ORIGIN` are **server-side only** – never prefix them with `VITE_` or put them in frontend code. Point the frontend at the backend with `VITE_API_BASE_URL` when hosted separately. With consent and a signed-in Firebase account, `/api/scan` sends the image to a vision-capable model for cautious visual observations; X-ray analysis is unavailable otherwise (never OCR-only).
 - **Tesseract.js OCR**: runs in browser; language data fetched from CDN by default.
 - **pdfjs-dist**: bundled worker for PDF-to-image OCR.
 - **Unsplash images**: used as remote visuals with local SVG fallbacks. No API key required.
 
 ## Safety & Medical Disclaimer
 
-NUTRICARE provides general health and nutrition awareness only. It does not diagnose conditions, assign medical severity scores, interpret X-rays, prescribe medicines/supplements, or replace qualified medical care. For serious symptoms (chest pain, severe breathing difficulty, fainting, confusion), seek emergency care immediately. In India, emergency ambulance: **108**.
+NUTRICARE provides general health and nutrition awareness only. It does not diagnose conditions, assign medical severity scores, confirm X-ray findings, prescribe medicines/supplements, or replace qualified medical care. X-ray assistance is educational visual observation, not a validated radiology service; only a qualified radiologist can confirm findings. For serious symptoms (chest pain, severe breathing difficulty, fainting, confusion), seek emergency care immediately. In India, emergency ambulance: **108**.

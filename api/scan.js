@@ -1,11 +1,11 @@
-﻿import crypto from 'node:crypto';
+import crypto from 'node:crypto';
 import OpenAI from 'openai';
 
 // Secure scan-analysis endpoint for NUTRICARE.
 // Required server env: OPENAI_API_KEY, FIREBASE_PROJECT_ID
 // Optional: OPENAI_MODEL, CORS_ORIGIN, SCAN_RATE_LIMIT_MAX, SCAN_RATE_LIMIT_WINDOW_MS
 
-const ALLOWED_TYPES = new Set(['report', 'prescription', 'medicine', 'xray', 'food']);
+const ALLOWED_TYPES = new Set(['report', 'medicine', 'xray', 'food', 'other']);
 const ALLOWED_LANGS = new Set(['en', 'te', 'kn', 'hi', 'ta', 'ur', 'ml']);
 const MAX_TEXT_CHARS = 18000;
 const MAX_IMAGE_DATA_URL_CHARS = 2_800_000; // ~2MB base64 payload guard
@@ -123,16 +123,26 @@ function clientIp(req) {
   return xf || req.socket?.remoteAddress || 'unknown';
 }
 
-function buildSystemPrompt(language) {
-  return [
+function buildSystemPrompt(language, type) {
+  const base = [
     'You are NUTRICARE Scanner AI, a cautious health-literacy assistant.',
-    'Use ONLY the provided extracted text/image. Never invent missing values, units, reference ranges, medicine names, dosages, dates, diagnoses, or findings.',
-    'If something is unreadable or not visible, say it is unclear/not visible and ask the user to verify with a doctor/pharmacist/radiologist as appropriate.',
-    'Do not diagnose. Do not prescribe. Do not tell the user to start, stop, or change prescribed treatment.',
+    'Use ONLY the provided extracted text/image. Never invent missing values, units, reference ranges, product or medicine names, ingredients, dosages, dates, diagnoses, or findings.',
+    'If something is unreadable or not visible, leave that field empty and say it is unclear/not visible; ask the user to upload a clearer image or verify with a doctor/pharmacist as appropriate.',
+    'Do not diagnose. Do not prescribe. Do not give dosage or self-medication advice. Do not tell the user to start, stop, or change prescribed treatment.',
     'Give simple, practical, non-alarmist guidance. Mention urgent medical attention only when clearly justified by the provided result/report text.',
     `Reply in language code: ${language}.`,
     'Return ONLY valid JSON (no markdown).',
-  ].join(' ');
+  ];
+  if (type === 'xray') {
+    base.splice(3, 0,
+      'For X-rays: this is an educational visual assist, not a validated clinical radiology service or diagnosis.',
+      'Describe only what is actually visible: bone alignment, visible/suspected fractures, joint spaces, chest/lung appearance, heart size/silhouette and swelling when relevant to the body part.',
+      'Clearly separate normal-appearing observations, suspected abnormalities, and findings quoted from a written radiologist report.',
+      'If the image is low quality, cropped, over/underexposed, or the type/body part is uncertain, say so explicitly and ask for a clearer image and a radiologist report.',
+      'Never claim a definite fracture or exact disease from the image alone.',
+    );
+  }
+  return base.join(' ');
 }
 
 function buildUserPrompt({ type, extractedText, profile, hasImage }) {
@@ -146,15 +156,20 @@ function buildUserPrompt({ type, extractedText, profile, hasImage }) {
 
   const common = `User profile (use only for general relevance, may be incomplete): ${JSON.stringify(profileSummary)}\nScan type: ${type}\nExtracted text (may be incomplete):\n${extractedText || '[none]'}`;
 
+  const xrayTypeHint = profile?.xrayType ? `User-selected/confirmed X-ray type: ${safeString(profile.xrayType, 40)}.` : '';
   const schemas = {
-    report: `Return JSON: {"summary":"string","plainLanguageSummary":"string","abnormalFindings":[{"test":"string","concern":"string","whatItMayMean":"string","foodLifestyleTips":["string"],"doctor":"string"}],"urgentFindings":["string"],"normalFindingsNote":"string","doctorAdvice":"string","disclaimer":"string"}. Focus on explaining values already present. Do not output numeric test values/ranges (frontend handles numbers).`,
-    prescription: `Return JSON: {"summary":"string","medicines":[{"name":"string","genericName":"string","strength":"string","form":"string","doseFrequency":"string","duration":"string","instructions":"string","commonUse":"string","caution":"string"}],"unclearItems":["string"],"generalAdvice":["string"],"verifyNote":"string","disclaimer":"string"}. Only include medicine details that are readable; otherwise put in unclearItems.`,
-    medicine: `Return JSON: {"summary":"string","brandName":"string","genericName":"string","strength":"string","form":"string","commonUses":["string"],"howItWorks":"string","commonSideEffects":["string"],"precautions":["string"],"allergyWarnings":["string"],"storage":"string","expiryDate":"string","manufactureDate":"string","prescriptionStatus":"string","ageWarnings":["string"],"expiredConcern":"string","disclaimer":"string"}. If a field is not visible, use empty string/empty array.`,
-    xray: `Return JSON: {"summary":"string","bodyPart":"string","observations":["string"],"mentionedFindings":["string"],"possibleMeaning":"string","nextSteps":["string"],"suggestedSpecialist":"string","urgency":"string","disclaimer":"string"}. Distinguish AI observation from confirmed radiologist report. No definite diagnosis.`,
-    food: `Return JSON: {"summary":"string","productName":"string","ingredientsSummary":"string","nutritionNotes":["string"],"concerns":[{"item":"string","reason":"string","whoShouldLimit":"string"}],"allergenAlerts":["string"],"healthierAlternatives":["string"],"disclaimer":"string"}. Base concerns on visible label info only.`,
+    report: `Return JSON: {"summary":"string","plainLanguageSummary":"string","reportCategory":"string","abnormalFindings":[{"test":"string","concern":"string","whatItMayMean":"string","foodLifestyleTips":["string"],"doctor":"string"}],"urgentFindings":["string"],"normalFindingsNote":"string","doctorAdvice":"string","disclaimer":"string"}. Covers blood, urine and other lab reports. Focus on explaining values already present. Do not output numeric test values/ranges (frontend handles numbers).`,
+    xray: `Return JSON: {"xrayType":"string","bodyPart":"string","typeConfidence":"identified or unclear","view":"string","normalAppearing":["string"],"suspectedAbnormalities":["string"],"confirmedReportFindings":["string"],"simpleExplanation":"string","limitations":["string"],"suggestedSpecialist":"string","urgency":"string","disclaimer":"string"}. ${xrayTypeHint} Identify the X-ray type and body part only when supported by a visible marker/anatomy or the attached image; otherwise set typeConfidence to "unclear" and ask the user to confirm the type. Separate normal-appearing observations from suspected abnormalities. Populate confirmedReportFindings ONLY when a written radiologist report/impression is actually provided. Never claim an exact fracture or disease from the image alone; explain limitations and recommend a qualified radiologist/doctor.`,
+    medicine: `Return JSON: {"summary":"string","brandName":"string","genericName":"string","strength":"string","form":"string","commonUses":["string"],"howItWorks":"string","commonSideEffects":["string"],"precautions":["string"],"allergyWarnings":["string"],"storage":"string","expiryDate":"string","manufactureDate":"string","prescriptionStatus":"string","ageWarnings":["string"],"expiredConcern":"string","unclear":["string"],"disclaimer":"string"}. Transcribe only readable label details; never give dosage or self-medication advice. If a field is not visible, use empty string/empty array and list it in unclear.`,
+    food: `Return JSON: {"summary":"string","brandName":"string","productName":"string","ingredients":"string","nutritionBasis":"string","nutrition":{"calories":"string","protein":"string","carbs":"string","totalFat":"string","sugar":"string","fibre":"string","sodium":"string","saturatedFat":"string","transFat":"string"},"additivesOrPreservatives":["string"],"allergens":["string"],"cautionIngredients":[{"item":"string","reason":"string","whoShouldLimit":"string"}],"expiryDate":"string","storage":"string","suitability":"string","healthierAlternatives":["string"],"unclear":["string"],"disclaimer":"string"}. nutritionBasis must state the exact printed basis (for example "per 100 g", "per serving (30 g)", "per pack") or be empty if not printed. Include only additives/preservatives, allergens, dates and nutrition values actually visible on the label. Base concerns on visible label info only.`,
+    other: `Return JSON: {"summary":"string","documentType":"string","keyFindings":["string"],"simpleExplanation":"string","precautions":["string"],"nextSteps":["string"],"doctorAdvice":"string","disclaimer":"string"}. Only use visible/readable content. If unclear, say unclear.`,
   };
 
-  const imageNote = hasImage ? 'An image is attached. Use it only to read visible label/report content; if unclear, say unclear.' : 'No image attached.';
+  const imageNote = type === 'xray'
+    ? (hasImage
+      ? 'An X-ray image is attached. Examine visible anatomy only; do not diagnose or fabricate findings. OCR text, if any, is only printed markers or a written radiology report.'
+      : 'No X-ray image is attached. Do not describe image findings; only mention information actually present in the extracted text and state that visual analysis is unavailable.')
+    : (hasImage ? 'An image is attached. Use it only to read visible label/report content; if unclear, say unclear.' : 'No image attached.');
   return `${common}\n\n${imageNote}\n\n${schemas[type] || schemas.report}`;
 }
 
@@ -176,6 +191,7 @@ function normalizeResult(type, obj) {
     return {
       summary: safeString(o.summary, 1000),
       plainLanguageSummary: safeString(o.plainLanguageSummary, 1500),
+      reportCategory: safeString(o.reportCategory, 60),
       abnormalFindings: Array.isArray(o.abnormalFindings) ? o.abnormalFindings.slice(0, 30).map((f) => ({
         test: safeString(f?.test, 120),
         concern: safeString(f?.concern, 300),
@@ -189,23 +205,19 @@ function normalizeResult(type, obj) {
       disclaimer: safeString(o.disclaimer, 800),
     };
   }
-  if (type === 'prescription') {
+  if (type === 'xray') {
     return {
-      summary: safeString(o.summary, 1000),
-      medicines: Array.isArray(o.medicines) ? o.medicines.slice(0, 30).map((m) => ({
-        name: safeString(m?.name, 120),
-        genericName: safeString(m?.genericName, 120),
-        strength: safeString(m?.strength, 80),
-        form: safeString(m?.form, 60),
-        doseFrequency: safeString(m?.doseFrequency, 120),
-        duration: safeString(m?.duration, 80),
-        instructions: safeString(m?.instructions, 200),
-        commonUse: safeString(m?.commonUse, 200),
-        caution: safeString(m?.caution, 200),
-      })) : [],
-      unclearItems: arr(o.unclearItems),
-      generalAdvice: arr(o.generalAdvice),
-      verifyNote: safeString(o.verifyNote, 500),
+      xrayType: safeString(o.xrayType, 80),
+      bodyPart: safeString(o.bodyPart, 80),
+      typeConfidence: safeString(o.typeConfidence, 30),
+      view: safeString(o.view, 60),
+      normalAppearing: arr(o.normalAppearing),
+      suspectedAbnormalities: arr(o.suspectedAbnormalities),
+      confirmedReportFindings: arr(o.confirmedReportFindings),
+      simpleExplanation: safeString(o.simpleExplanation, 1500),
+      limitations: arr(o.limitations),
+      suggestedSpecialist: safeString(o.suggestedSpecialist, 160),
+      urgency: safeString(o.urgency, 300),
       disclaimer: safeString(o.disclaimer, 800),
     };
   }
@@ -227,35 +239,53 @@ function normalizeResult(type, obj) {
       prescriptionStatus: safeString(o.prescriptionStatus, 120),
       ageWarnings: arr(o.ageWarnings),
       expiredConcern: safeString(o.expiredConcern, 300),
-      disclaimer: safeString(o.disclaimer, 800),
-    };
-  }
-  if (type === 'xray') {
-    return {
-      summary: safeString(o.summary, 1000),
-      bodyPart: safeString(o.bodyPart, 80),
-      observations: arr(o.observations),
-      mentionedFindings: arr(o.mentionedFindings),
-      possibleMeaning: safeString(o.possibleMeaning, 800),
-      nextSteps: arr(o.nextSteps),
-      suggestedSpecialist: safeString(o.suggestedSpecialist, 160),
-      urgency: safeString(o.urgency, 300),
+      unclear: arr(o.unclear),
       disclaimer: safeString(o.disclaimer, 800),
     };
   }
   if (type === 'food') {
+    const n = o.nutrition && typeof o.nutrition === 'object' ? o.nutrition : {};
     return {
       summary: safeString(o.summary, 1000),
-      productName: safeString(o.productName, 120),
-      ingredientsSummary: safeString(o.ingredientsSummary, 1000),
-      nutritionNotes: arr(o.nutritionNotes),
-      concerns: Array.isArray(o.concerns) ? o.concerns.slice(0, 20).map((c) => ({
+      brandName: safeString(o.brandName, 120),
+      productName: safeString(o.productName, 160),
+      ingredients: safeString(o.ingredients, 1400),
+      nutritionBasis: safeString(o.nutritionBasis, 80),
+      nutrition: {
+        calories: safeString(n.calories, 60),
+        protein: safeString(n.protein, 60),
+        carbs: safeString(n.carbs, 60),
+        totalFat: safeString(n.totalFat, 60),
+        sugar: safeString(n.sugar, 60),
+        fibre: safeString(n.fibre, 60),
+        sodium: safeString(n.sodium, 60),
+        saturatedFat: safeString(n.saturatedFat, 60),
+        transFat: safeString(n.transFat, 60),
+      },
+      additivesOrPreservatives: arr(o.additivesOrPreservatives),
+      allergens: arr(o.allergens),
+      cautionIngredients: Array.isArray(o.cautionIngredients) ? o.cautionIngredients.slice(0, 20).map((c) => ({
         item: safeString(c?.item, 120),
         reason: safeString(c?.reason, 300),
         whoShouldLimit: safeString(c?.whoShouldLimit, 200),
       })) : [],
-      allergenAlerts: arr(o.allergenAlerts),
+      expiryDate: safeString(o.expiryDate, 60),
+      storage: safeString(o.storage, 200),
+      suitability: safeString(o.suitability, 200),
       healthierAlternatives: arr(o.healthierAlternatives),
+      unclear: arr(o.unclear),
+      disclaimer: safeString(o.disclaimer, 800),
+    };
+  }
+  if (type === 'other') {
+    return {
+      summary: safeString(o.summary, 1000),
+      documentType: safeString(o.documentType, 120),
+      keyFindings: arr(o.keyFindings),
+      simpleExplanation: safeString(o.simpleExplanation, 1500),
+      precautions: arr(o.precautions),
+      nextSteps: arr(o.nextSteps),
+      doctorAdvice: safeString(o.doctorAdvice, 800),
       disclaimer: safeString(o.disclaimer, 800),
     };
   }
@@ -348,22 +378,25 @@ export default async function handler(req, res) {
 
   try {
     const client = new OpenAI({ apiKey });
-    const model = String(process.env.OPENAI_MODEL || 'gpt-4o-mini').trim() || 'gpt-4o-mini';
+    const defaultModel = type === 'xray'
+      ? String(process.env.OPENAI_VISION_MODEL || process.env.OPENAI_MODEL || 'gpt-4o-mini').trim()
+      : String(process.env.OPENAI_MODEL || 'gpt-4o-mini').trim();
+    const model = defaultModel || 'gpt-4o-mini';
     const userText = buildUserPrompt({ type, extractedText, profile, hasImage: Boolean(imageDataUrl) });
 
     const userContent = [{ type: 'text', text: userText }];
     if (imageDataUrl) {
-      // image_url is used for vision-capable models; only sent with explicit consent.
-      userContent.push({ type: 'image_url', image_url: { url: imageDataUrl, detail: 'low' } });
+      // Vision-capable model; only sent with explicit consent. X-rays use higher detail for bone/lung review.
+      userContent.push({ type: 'image_url', image_url: { url: imageDataUrl, detail: type === 'xray' ? 'high' : 'low' } });
     }
 
     const response = await client.chat.completions.create({
       model,
       temperature: 0.2,
-      max_tokens: 1200,
+      max_tokens: type === 'xray' ? 1600 : 1200,
       response_format: { type: 'json_object' },
       messages: [
-        { role: 'system', content: buildSystemPrompt(language) },
+        { role: 'system', content: buildSystemPrompt(language, type) },
         { role: 'user', content: userContent },
       ],
     });

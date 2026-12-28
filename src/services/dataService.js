@@ -3,10 +3,12 @@ import { db, firebaseReady } from './firebase';
 import { readLocal, writeLocal, DEMO_ASSESSMENTS_KEY, DEMO_PROFILE_KEY, DEMO_PROFILES_KEY, DEMO_UPLOADS_KEY } from './localStore';
 
 const uidOf = (user) => (user && user.uid) || 'demo-user';
+const isLocalUser = (user) => !user || user.isLocal || String(user.uid || '').startsWith('demo_');
+const useCloud = (user) => firebaseReady && !isLocalUser(user);
 
 export async function saveProfile(user, profile) {
   const clean = { ...profile, uid: uidOf(user), updatedAt: new Date().toISOString() };
-  if (firebaseReady) {
+  if (useCloud(user)) {
     await setDoc(doc(db, 'Users', uidOf(user)), clean, { merge: true });
   } else {
     writeLocal(DEMO_PROFILE_KEY, clean);
@@ -23,13 +25,13 @@ export async function saveProfile(user, profile) {
 
 export async function loadProfile(user) {
   if (!user) return null;
-  if (!firebaseReady) return readLocal(DEMO_PROFILE_KEY, null);
+  if (!useCloud(user)) return readLocal(DEMO_PROFILE_KEY, null);
   const snapshot = await getDoc(doc(db, 'Users', uidOf(user)));
   return snapshot.exists() ? snapshot.data() : null;
 }
 
 export async function loadDemoProfileByEmail(email) {
-  if (firebaseReady || !email) return null;
+  if (!email) return null;
   const profiles = readLocal(DEMO_PROFILES_KEY, []);
   const found = profiles.find((item) => item.email === email.toLowerCase());
   return found ? found.profile : null;
@@ -53,7 +55,7 @@ function buildAssessmentRecord(user, payload) {
 
 export async function saveAssessment(user, payload) {
   const record = buildAssessmentRecord(user, payload);
-  if (!firebaseReady) {
+  if (!useCloud(user)) {
     const records = readLocal(DEMO_ASSESSMENTS_KEY, []);
     records.unshift({ ...record, id: `demo_${Date.now()}` });
     writeLocal(DEMO_ASSESSMENTS_KEY, records.slice(0, 60));
@@ -98,7 +100,7 @@ export async function saveAssessment(user, payload) {
 
 export async function listAssessments(user) {
   if (!user) return [];
-  if (!firebaseReady) return readLocal(DEMO_ASSESSMENTS_KEY, []);
+  if (!useCloud(user)) return readLocal(DEMO_ASSESSMENTS_KEY, []);
   const q = query(
     collection(db, 'HealthAssessments'),
     where('uid', '==', uidOf(user)),
@@ -113,7 +115,7 @@ export async function listAssessments(user) {
 }
 
 export async function deleteAssessment(user, id) {
-  if (!firebaseReady) {
+  if (!useCloud(user)) {
     const records = readLocal(DEMO_ASSESSMENTS_KEY, []).filter((item) => item.id !== id);
     writeLocal(DEMO_ASSESSMENTS_KEY, records);
     return;
@@ -136,7 +138,7 @@ function sanitizeUpload(meta = {}) {
 export async function saveUpload(user, meta) {
   const cleanMeta = sanitizeUpload(meta);
   const record = { ...cleanMeta, uid: uidOf(user), createdAt: new Date().toISOString() };
-  if (!firebaseReady) {
+  if (!useCloud(user)) {
     const uploads = readLocal(DEMO_UPLOADS_KEY, []);
     uploads.unshift({ ...record, id: `upload_${Date.now()}` });
     writeLocal(DEMO_UPLOADS_KEY, uploads.slice(0, 40));
@@ -156,7 +158,7 @@ export async function saveUpload(user, meta) {
 
 export async function listUploads(user) {
   if (!user) return [];
-  if (!firebaseReady) return readLocal(DEMO_UPLOADS_KEY, []);
+  if (!useCloud(user)) return readLocal(DEMO_UPLOADS_KEY, []);
   const q = query(
     collection(db, 'ScannerUploads'),
     where('uid', '==', uidOf(user)),
@@ -171,7 +173,7 @@ export async function listUploads(user) {
 }
 
 export async function deleteUpload(user, id) {
-  if (!firebaseReady) {
+  if (!useCloud(user)) {
     const uploads = readLocal(DEMO_UPLOADS_KEY, []).filter((item) => item.id !== id);
     writeLocal(DEMO_UPLOADS_KEY, uploads);
     return;

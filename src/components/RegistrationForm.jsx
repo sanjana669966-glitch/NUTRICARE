@@ -30,8 +30,20 @@ export default function RegistrationForm() {
   useEffect(() => { stepRef.current = voiceStep; }, [voiceStep]);
 
   const change = (field) => (event) => {
-    setValues((previous) => ({ ...previous, [field]: event.target.value }));
+    const value = event.target.value;
+    setValues((previous) => ({ ...previous, [field]: value }));
     setErrors((previous) => ({ ...previous, [field]: undefined }));
+    // Manual edits must win over AI voice. If user manually picks gender while
+    // voice is asking/confirming gender, cancel that voice step so it cannot
+    // overwrite the manual choice.
+    if (field === 'gender') {
+      const step = stepRef.current;
+      if (step === 'gender' || step === 'confirm:gender') {
+        updateVoiceStep(null);
+        setVoicePrompt('');
+        try { assistant.stopListening?.(); } catch {}
+      }
+    }
   };
 
   function validate() {
@@ -53,6 +65,7 @@ export default function RegistrationForm() {
   }
 
   function setField(field, value) {
+    console.log('[NUTRICARE reg] setField', { field, value });
     setValues((previous) => ({ ...previous, [field]: value }));
     setErrors((previous) => ({ ...previous, [field]: undefined }));
   }
@@ -83,6 +96,7 @@ export default function RegistrationForm() {
 
   function applyVoiceResult(text) {
     const step = stepRef.current;
+    console.log('[NUTRICARE reg] applyVoiceResult', { step, text });
     if (!step) return;
     if (step.startsWith('confirm:')) {
       const field = step.split(':')[1];
@@ -117,8 +131,10 @@ export default function RegistrationForm() {
     }
     if (step === 'gender') {
       const gender = parseGender(text, t);
+      console.log('[NUTRICARE reg] gender parsed', { text, gender });
       if (!gender) { speakPrompt(t('assistant.regInvalidGender')); return; }
       setField('gender', gender);
+      console.log('[NUTRICARE reg] gender set', { gender });
       const label = t(`home.${gender === 'prefer-not' ? 'preferNot' : gender}`);
       confirmField('gender', gender, label);
       return;

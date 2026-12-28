@@ -117,17 +117,49 @@ export function parseYesNo(text) {
   return null;
 }
 
+function matchesPhrase(normalizedText, phrase) {
+  const needle = norm(phrase).trim();
+  if (!needle) return false;
+  // Boundary-safe match for ASCII words/phrases prevents "male" matching inside "female".
+  if (/^[a-z0-9 ]+$/.test(needle)) {
+    const esc = needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp('(^|[^a-z0-9])' + esc + '([^a-z0-9]|$)', 'i');
+    return re.test(normalizedText);
+  }
+  return normalizedText.includes(needle);
+}
+
+function matchesAny(normalizedText, phrases) {
+  return phrases.some((v) => matchesPhrase(normalizedText, v));
+}
+
 export function parseGender(text, t) {
-  const n = norm(text);
-  const male = [norm(t('home.male')), 'male', 'man', 'boy', 'पुरुष', 'పురుషుడు', 'ಪುರುಷ', 'ஆண்', 'പുരുഷൻ', 'مرد'];
-  const female = [norm(t('home.female')), 'female', 'woman', 'girl', 'महिला', 'స్త్రీ', 'ಮಹಿಳೆ', 'பெண்', 'സ്ത്രീ', 'عورت'];
-  const other = [norm(t('home.other')), 'other', 'अन्य', 'ఇతర', 'ಇತರೆ', 'மற்றவை', 'മറ്റുള്ളവ', 'دیگر'];
-  const pna = [norm(t('home.preferNot')), 'prefer not', 'prefer not to say', 'नहीं बताना', 'చెప్పను', 'ಹೇಳುವುದಿಲ್ಲ', 'சொல்ல விரும்பவில்லை', 'പറയാൻ ആഗ്രഹിക്കുന്നില്ല', 'نہیں بتانا'];
-  if (male.some((v) => n.includes(v.trim()))) return 'male';
-  if (female.some((v) => n.includes(v.trim()))) return 'female';
-  if (other.some((v) => n.includes(v.trim()))) return 'other';
-  if (pna.some((v) => n.includes(v.trim()))) return 'prefer-not';
-  return null;
+  const raw = String(text || '').trim();
+  if (!raw) return null;
+  const n = norm(raw);
+  const male = ["home.male","male","man","boy","पुरुष","పురుషుడు","ಪುರುಷ","ஆண்","പുരുഷൻ","مرد"];
+  const female = ["home.female","female","woman","girl","महिला","స్త్రీ","ಮಹಿಳೆ","பெண்","സ്ത്രീ","عورت"];
+  const other = ["home.other","other","अन्य","ఇతర","ಇತರೆ","மற்றவை","മറ്റുള്ളവ","دیگر"];
+  const pna = ["home.preferNot","prefer not","prefer not to say","नहीं बताना","చెప్పను","ಹೇಳುವುದಿಲ್ಲ","சொல்ல விரும்பவில்லை","പറയാൻ ആഗ്രഹിക്കുന്നില്ല","نہیں بتانا"];
+
+  // Resolve localized labels at runtime (may differ from baked defaults)
+  const malePhrases = [t('home.male'), ...male];
+  const femalePhrases = [t('home.female'), ...female];
+  const otherPhrases = [t('home.other'), ...other];
+  const pnaPhrases = [t('home.preferNot'), ...pna];
+
+  const isFemale = matchesAny(n, femalePhrases);
+  const isMale = matchesAny(n, malePhrases);
+  const isOther = matchesAny(n, otherPhrases);
+  const isPna = matchesAny(n, pnaPhrases);
+
+  // Ambiguous or unclear: do not guess. Ask the user to repeat/select manually.
+  const matchCount = [isFemale, isMale, isOther, isPna].filter(Boolean).length;
+  const result = (matchCount === 1)
+    ? (isFemale ? 'female' : isMale ? 'male' : isOther ? 'other' : isPna ? 'prefer-not' : null)
+    : null;
+  console.log('[NUTRICARE reg] parseGender', { raw, normalized: n, isFemale, isMale, isOther, isPna, matchCount, result });
+  return result;
 }
 
 const NUMBER_WORDS = {

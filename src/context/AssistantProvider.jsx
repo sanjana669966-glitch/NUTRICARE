@@ -134,6 +134,7 @@ export function AssistantProvider({ children }) {
   const opRef = useRef(0);
   const commandOpRef = useRef(0);
   const speakOpRef = useRef(0);
+  const activeSpeakRef = useRef(null);
   const pendingSectorRef = useRef(null);
 
   useEffect(() => { enabledRef.current = enabled; saveBool(PREF_KEY, enabled); }, [enabled]);
@@ -147,6 +148,7 @@ export function AssistantProvider({ children }) {
     if (location.pathname !== '/sectors') pendingSectorRef.current = null;
     // Abort any in-flight listening from previous page (handlers are page-scoped).
     if (prev !== location.pathname) {
+      commandOpRef.current += 1; // invalidate stale async command responses
       try { recognizerRef.current?.abort?.(); } catch { /* ignore */ }
       pendingListenRef.current = null;
       setInterim('');
@@ -170,6 +172,8 @@ export function AssistantProvider({ children }) {
     opRef.current += 1; // invalidate in-flight async handlers
     commandOpRef.current += 1;
     speakOpRef.current += 1;
+    try { activeSpeakRef.current?.cancel?.(); } catch { /* ignore */ }
+    activeSpeakRef.current = null;
     pendingSectorRef.current = null;
     pendingListenRef.current = null;
     stopSpeaking();
@@ -199,12 +203,14 @@ export function AssistantProvider({ children }) {
       if (!canSpeak() && enabledRef.current && opts.notifyUnsupported) {
         setError(tRef.current('assistant.ttsNotSupported'));
       }
+      setStatus((s) => (s === 'speaking' || s === 'processing' || s === 'paused' ? 'idle' : s));
       if (opts.onEnd) opts.onEnd();
       return;
     }
     const speakOp = ++speakOpRef.current;
+    try { activeSpeakRef.current?.cancel?.(); } catch { /* ignore */ }
     setStatus('speaking');
-    speakText({
+    activeSpeakRef.current = speakText({
       text: value,
       lang: getTtsLocale(langRef.current),
       rate: slowRef.current ? 0.82 : 1,
@@ -212,7 +218,7 @@ export function AssistantProvider({ children }) {
       onEnd: () => {
         if (speakOpRef.current !== speakOp) return;
         setPaused(false);
-        setStatus((s) => (s === 'speaking' || s === 'paused' ? 'idle' : s));
+        setStatus((s) => (s === 'speaking' || s === 'paused' || s === 'processing' ? 'idle' : s));
         opts.onEnd?.();
       },
       onError: () => {
@@ -222,6 +228,11 @@ export function AssistantProvider({ children }) {
         setError(tRef.current('assistant.ttsNotSupported'));
         opts.onEnd?.();
       },
+      onVoiceMissing: (missingLang) => {
+        if (speakOpRef.current !== speakOp) return;
+        const langName = (LANGUAGES.find((l) => l.code === langRef.current)?.nativeName) || missingLang || langRef.current;
+        setError(tRef.current('assistant.ttsLangUnavailable', { language: langName }));
+      },
     });
   }, []);
 
@@ -230,7 +241,12 @@ export function AssistantProvider({ children }) {
     if (!value) return;
     pushMessage('assistant', value);
     setError('');
-    if (opts.speak !== false) speak(value, opts);
+    if (opts.speak !== false) {
+      speak(value, opts);
+    } else {
+      // Avoid leaving status stuck at "processing" when we intentionally show text only.
+      setStatus((s) => (s === 'processing' ? 'idle' : s));
+    }
   }, [pushMessage, speak]);
 
   const getPageExplanation = useCallback(() => {
@@ -506,13 +522,16 @@ export function AssistantProvider({ children }) {
 
     // recreate recognizer for current language
     try { recognizerRef.current?.abort?.(); } catch { /* ignore */ }
+    const sttLang = getSpeechLocale(langRef.current);
+    console.log('[NUTRICARE assistant] startListening', { appLang: langRef.current, sttLang, hasOnResult: Boolean(onResult) });
     const rec = createRecognizer({
-      lang: getSpeechLocale(langRef.current),
+      lang: sttLang,
       onStart: () => { if (opRef.current !== op) return; setStatus('listening'); },
       onResult: ({ interim: i, final }) => {
         if (opRef.current !== op || !enabledRef.current) return;
         setInterim(i || final || '');
         if (final) {
+          console.log('[NUTRICARE assistant] final transcript', { final, appLang: langRef.current, sttLang: getSpeechLocale(langRef.current) });
           setInterim('');
           setStatus('processing');
           if (onResult) onResult(final);
@@ -532,8 +551,12 @@ export function AssistantProvider({ children }) {
         } else if (err === 'network') {
           const msg = tRef.current('assistant.networkError');
           setError(msg); pushMessage('assistant', msg);
-        } else if (err === 'unsupported') {
-          setError(tRef.current('assistant.notSupported'));
+        } else if (err === 'audio-capture') {
+          const msg = tRef.current('assistant.permissionDenied');
+          setError(msg); pushMessage('assistant', msg);
+        } else if (err === 'language-not-supported' || err === 'unsupported') {
+          const msg = tRef.current('assistant.notSupported');
+          setError(msg); pushMessage('assistant', msg);
         } else if (err !== 'aborted') {
           setError(tRef.current('assistant.error'));
         }
@@ -547,7 +570,12 @@ export function AssistantProvider({ children }) {
     });
     recognizerRef.current = rec;
     pendingListenRef.current = { onResult, onError };
-    return rec?.start?.() ?? false;
+    const started = rec?.start?.() ?? false;
+    if (!started) {
+      // start() already reported an error via callback when possible; ensure UI is not stuck.
+      setStatus((s) => (s === 'listening' ? 'idle' : s));
+    }
+    return started;
   }, [handleCommand, pushMessage]);
 
   // stop everything when disabled
@@ -562,10 +590,14 @@ export function AssistantProvider({ children }) {
   useEffect(() => {
     if (!enabledRef.current) return;
     // if speaking/listening, stop to avoid wrong-language continuation
+    speakOpRef.current += 1; // invalidate old speech callbacks
+    try { activeSpeakRef.current?.cancel?.(); } catch { /* ignore */ }
+    activeSpeakRef.current = null;
     try { recognizerRef.current?.abort?.(); } catch { /* ignore */ }
     stopSpeaking();
-    if (status === 'speaking' || status === 'listening') setStatus('idle');
+    setPaused(false);
     setInterim('');
+    setStatus((s) => (s === 'speaking' || s === 'listening' || s === 'paused' || s === 'processing' ? 'idle' : s));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [language]);
 

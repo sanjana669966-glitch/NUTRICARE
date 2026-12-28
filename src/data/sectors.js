@@ -61,9 +61,16 @@ export function getQuestionKeys() {
 export const SCANNER_TYPES = [
   { id: 'food', imageKey: 'packet', fallbackKey: 'scanFallback' },
   { id: 'medicine', imageKey: 'medicine', fallbackKey: 'scanFallback' },
-  { id: 'prescription', imageKey: 'medicine', fallbackKey: 'scanFallback' },
   { id: 'xray', imageKey: 'xray', fallbackKey: 'scanFallback' },
   { id: 'report', imageKey: 'lab', fallbackKey: 'scanFallback' },
+  { id: 'other', imageKey: 'lab', fallbackKey: 'scanFallback' },
+];
+
+// X-ray types supported by the X-ray analysis flow. The selected/confirmed type
+// is sent to the vision model so findings are relevant to the body part examined.
+export const XRAY_TYPES = [
+  'chest', 'hand', 'wrist', 'arm', 'leg', 'knee', 'foot', 'spine',
+  'neck', 'shoulder', 'pelvis', 'skull', 'dental', 'other',
 ];
 
 export const FOOD_PREFERENCE_KEYS = [
