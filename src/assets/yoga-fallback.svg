@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" role="img" aria-label="Yoga illustration">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ecfdf5"/>
+      <stop offset="1" stop-color="#d1fae5"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="260" fill="url(#bg)"/>
+  <circle cx="200" cy="112" r="68" fill="#a7f3d0" opacity="0.7"/>
+  <circle cx="200" cy="76" r="20" fill="#047857"/>
+  <path d="M200 98 C182 98 174 112 174 130 L168 164 C150 166 132 178 118 196 L128 204 C144 190 160 184 176 184 L224 184 C240 184 256 190 272 204 L282 196 C268 178 250 166 232 164 L226 130 C226 112 218 98 200 98 Z" fill="#047857"/>
+  <path d="M174 126 C154 134 140 152 136 174" stroke="#047857" stroke-width="14" stroke-linecap="round" fill="none"/>
+  <path d="M226 126 C246 134 260 152 264 174" stroke="#047857" stroke-width="14" stroke-linecap="round" fill="none"/>
+  <rect x="70" y="206" width="260" height="10" rx="5" fill="#065f46" opacity="0.55"/>
+  <text x="200" y="242" font-family="Arial, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#065f46">NUTRICARE · YOGA</text>
+</svg>

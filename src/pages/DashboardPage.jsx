@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Droplets, History, Leaf, ScanLine, Sparkles, UserCircle2 } from 'lucide-react';
+import { ArrowRight, Droplets, Dumbbell, History, Leaf, ScanLine, Sparkles, UserCircle2 } from 'lucide-react';
 import SmartImage from '../components/SmartImage';
 import { Alert, SectionHeading } from '../components/UI';
 import { useTranslation } from '../hooks/useTranslation';
@@ -62,6 +62,7 @@ export default function DashboardPage() {
             <SectionHeading kicker={t('nav.sectors')} title={t('dashboard.nextTitle')} subtitle={t('dashboard.nextText')} />
             <div className="mt-6 flex flex-wrap gap-3">
               <Link to="/sectors" className="btn-primary">{t('dashboard.nextButton')} <ArrowRight size={17} aria-hidden="true" /></Link>
+              <Link to="/fitness" className="btn-secondary"><Dumbbell size={17} aria-hidden="true" /> {t('nav.fitness')}</Link>
             </div>
           </div>
           <SmartImage src={IMAGES.fruits} fallback={IMAGES.heroFallback} alt={t('home.heroAlt')} className="h-48 w-full md:h-full md:min-h-56" sizes="(max-width: 768px) 100vw, 280px" />

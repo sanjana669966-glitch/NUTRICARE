@@ -5,7 +5,7 @@ import OpenAI from 'openai';
 // Required server env: OPENAI_API_KEY, FIREBASE_PROJECT_ID
 // Optional: OPENAI_MODEL, CORS_ORIGIN, SCAN_RATE_LIMIT_MAX, SCAN_RATE_LIMIT_WINDOW_MS
 
-const ALLOWED_TYPES = new Set(['report', 'medicine', 'xray', 'food', 'other']);
+const ALLOWED_TYPES = new Set(['blood', 'urine', 'other', 'report', 'medicine', 'xray', 'food']);
 const ALLOWED_LANGS = new Set(['en', 'te', 'kn', 'hi', 'ta', 'ur', 'ml']);
 const MAX_TEXT_CHARS = 18000;
 const MAX_IMAGE_DATA_URL_CHARS = 2_800_000; // ~2MB base64 payload guard
@@ -162,13 +162,22 @@ function buildSystemPrompt(language, type) {
       'For children/adults/elderly and common goals (weight management, protein, iron, fibre), explain suitability with restrictions where relevant. Do not recommend a food to everyone automatically.',
     );
   }
-  if (type === 'report') {
+  if (type === 'blood' || type === 'report') {
     base.splice(3, 0,
-      'For lab reports (blood, urine, thyroid, vitamins, iron studies, electrolytes, CRP, LFT/KFT, lipid, etc.): explain each relevant reported parameter in simple language.',
-      'For each parameter include what the test is, why it is done, what the reported result indicates, and whether it is low/normal/high according to the laboratory reference range when visible.',
-      'Give possible reasons for abnormal results cautiously (not a diagnosis) and practical precautions/follow-up.',
-      'Do not diagnose an infection or kidney disease from one abnormal parameter alone.',
+      'For blood test reports (CBC, blood sugar, HbA1c, lipid profile, thyroid, liver, kidney, iron, vitamins, electrolytes, CRP/ESR and similar): explain each relevant reported parameter in simple language.',
+      'For each parameter include what the test is, why it is done, what the reported value is, the laboratory reference range when visible, whether it is low/normal/high/critical, what it may mean, possible reasons for abnormal results (cautiously, not a diagnosis), practical precautions, and when to consult a doctor.',
+      'Also give a short overall summary, note normal findings, highlight abnormal/urgent findings, and give general safe next steps.',
+      'Do not diagnose an infection, diabetes, kidney disease, thyroid disease, or any condition from one abnormal parameter alone.',
       'Do not invent numeric values or reference ranges; if a value/range is not visible, say not visible.',
+    );
+  }
+  if (type === 'urine') {
+    base.splice(3, 0,
+      'For urine test reports (routine urinalysis, urine microscopy, urine culture summary when visible): explain each relevant reported parameter in simple language.',
+      'Cover color, appearance, pH, specific gravity, protein, glucose, ketones, bilirubin, blood, nitrite, leukocyte esterase, pus cells/WBC, RBC, epithelial cells, casts, crystals, bacteria, and other visible findings.',
+      'For each parameter include what the test is, why it is done, what the reported value/finding is, the laboratory reference when visible, whether it is normal/abnormal/unclear, what it may mean, possible reasons (cautiously), practical precautions, and when to consult a doctor.',
+      'Do not diagnose a urinary tract infection, kidney disease, or diabetes from one abnormal parameter alone. Use cautious language such as "may suggest" or "can be seen in".',
+      'Do not invent values or findings; if not visible, say not visible.',
     );
   }
   return base.join(' ');
@@ -187,12 +196,15 @@ function buildUserPrompt({ type, extractedText, profile, hasImage }) {
   const common = `User profile (use only for general relevance, may be incomplete): ${JSON.stringify(profileSummary)}\nScan type: ${type}\nExtracted text (may be incomplete):\n${extractedText || '[none]'}`;
 
   const xrayTypeHint = profile?.xrayType ? `User-selected/confirmed X-ray type: ${safeString(profile.xrayType, 40)}.` : '';
+  const reportSchema = `Return JSON: {"summary":"string","plainLanguageSummary":"string","reportCategory":"string","parameters":[{"name":"string","whatItIs":"string","whyTested":"string","reportedValue":"string","referenceRange":"string","status":"low|normal|high|unclear","whatItMeans":"string","possibleReasons":["string"],"precautions":["string"],"doctor":"string"}],"abnormalFindings":[{"test":"string","concern":"string","whatItMayMean":"string","foodLifestyleTips":["string"],"doctor":"string"}],"urgentFindings":["string"],"normalFindingsNote":"string","doctorAdvice":"string","disclaimer":"string"}. For every parameter/finding you can see, fill parameters[] with simple explanations. Use reportedValue/referenceRange only when visible; otherwise empty string. Status must be based on the lab reference range when visible, else "unclear". Do not diagnose infection/kidney disease from one abnormal parameter alone.`;
   const schemas = {
-    report: `Return JSON: {"summary":"string","plainLanguageSummary":"string","reportCategory":"string","parameters":[{"name":"string","whatItIs":"string","whyTested":"string","reportedValue":"string","referenceRange":"string","status":"low|normal|high|unclear","whatItMeans":"string","possibleReasons":["string"],"precautions":["string"],"doctor":"string"}],"abnormalFindings":[{"test":"string","concern":"string","whatItMayMean":"string","foodLifestyleTips":["string"],"doctor":"string"}],"urgentFindings":["string"],"normalFindingsNote":"string","doctorAdvice":"string","disclaimer":"string"}. Covers blood, urine, thyroid, vitamins, iron, electrolytes, CRP, LFT/KFT, lipid and other common lab reports. For every parameter you can see, fill parameters[] with simple explanations. Use reportedValue/referenceRange only when visible; otherwise empty string. Status must be based on the lab reference range when visible, else "unclear". Do not diagnose infection/kidney disease from one abnormal parameter alone.`,
+    report: reportSchema,
+    blood: `${reportSchema} This is a blood test report.`,
+    urine: `${reportSchema} This is a urine test report. Include visible urine findings such as colour, appearance, pH, specific gravity, protein, glucose, ketones, nitrite, leukocyte esterase, pus cells, RBC, epithelial cells, casts, crystals and bacteria when present.`,
     xray: `Return JSON: {"xrayType":"string","bodyPart":"string","typeConfidence":"identified or unclear","view":"string","normalAppearing":["string"],"suspectedAbnormalities":["string"],"possibleProblems":["string"],"confirmedReportFindings":["string"],"simpleExplanation":"string","limitations":["string"],"suggestedSpecialist":"string","precautionsAndNextSteps":["string"],"urgency":"string","disclaimer":"string"}. ${xrayTypeHint} Identify the X-ray type and body part only when supported by a visible marker/anatomy or the attached image; otherwise set typeConfidence to "unclear" and ask the user to confirm the type. Describe visible findings where supported. Clearly separate normal-appearing observations, suspected abnormalities/possible problems, and findings quoted from a written radiologist report. Populate confirmedReportFindings ONLY when a written radiologist report/impression is actually provided. Never claim an exact fracture or disease from the image alone; explain limitations and recommend a qualified radiologist/doctor.`,
     medicine: `Return JSON: {"summary":"string","brandName":"string","genericName":"string","activeIngredients":["string"],"medicineCategory":"string","strength":"string","form":"string","whatItIs":"string","usedFor":["string"],"symptomsOrConditions":["string"],"howItWorks":"string","mainPurpose":"treatment|prevention|symptom relief|mixed|unclear","benefits":["string"],"notIntendedFor":["string"],"children":{"suitability":"string","precautions":["string"],"ageRestrictions":"string","supervisionNote":"string"},"adults":{"suitability":"string","precautions":["string"]},"elderly":{"suitability":"string","precautions":["string"],"kidneyLiverNote":"string","interactionNote":"string"},"commonSideEffects":["string"],"seriousWarnings":["string"],"allergyWarnings":["string"],"interactions":["string"],"avoidOrCaution":["string"],"howToUseSafely":["string"],"storage":"string","expiryDate":"string","manufactureDate":"string","prescriptionStatus":"string","expiredConcern":"string","unclear":["string"],"disclaimer":"string"}. Identify only from readable label/composition text. Never identify tablets by appearance alone. If identity/composition is unclear, set unclear and ask for clearer packaging/composition/printed name. No dosage or self-medication advice.`,
-    food: `Return JSON: {"summary":"string","brandName":"string","productName":"string","foodCategory":"string","ingredients":"string","nutritionBasis":"string","nutrition":{"calories":"string","protein":"string","carbs":"string","totalFat":"string","sugar":"string","fibre":"string","sodium":"string","saturatedFat":"string","transFat":"string"},"additivesOrPreservatives":["string"],"allergens":["string"],"whatGoodFor":["string"],"healthBenefits":["string"],"howToUseHealthy":["string"],"healthyCombinations":["string"],"suitableFor":{"children":"string","adults":"string","elderly":"string","weightManagement":"string","proteinNeeds":"string","ironNeeds":"string","fibreNeeds":"string"},"precautions":["string"],"cautionIngredients":[{"item":"string","reason":"string","whoShouldLimit":"string"}],"expiryDate":"string","storage":"string","healthierAlternatives":["string"],"finalSummary":"string","unclear":["string"],"disclaimer":"string"}. nutritionBasis must state the exact printed basis (for example "per 100 g", "per serving (30 g)", "per pack") or be empty if not printed. Include only additives/preservatives, allergens, dates and nutrition values actually visible on the label. For natural foods/fruits/vegetables, give practical nutrient-purpose and meal-combination guidance without disease-curing claims.`,
-    other: `Return JSON: {"summary":"string","documentType":"string","keyFindings":["string"],"simpleExplanation":"string","precautions":["string"],"nextSteps":["string"],"doctorAdvice":"string","disclaimer":"string"}. Only use visible/readable content. If unclear, say unclear.`,
+    food: `Return JSON: {"summary":"string","brandName":"string","productName":"string","foodCategory":"string","ingredients":"string","nutritionBasis":"string","nutritionSource":"string","nutrition":{"calories":"string","protein":"string","carbs":"string","totalFat":"string","sugar":"string","fibre":"string","sodium":"string","saturatedFat":"string","transFat":"string"},"additivesOrPreservatives":["string"],"allergens":["string"],"nutrientSupport":["string"],"whatGoodFor":["string"],"healthBenefits":["string"],"limitations":["string"],"mealUse":{"breakfast":"string","lunch":"string","dinner":"string"},"howToUseHealthy":["string"],"healthyCombinations":["string"],"servingGuidance":"string","frequency":"string","suitableFor":{"children":"string","adults":"string","elderly":"string","fitness":"string","weightManagement":"string","proteinNeeds":"string","ironNeeds":"string","fibreNeeds":"string"},"precautions":["string"],"cautionIngredients":[{"item":"string","reason":"string","whoShouldLimit":"string"}],"expiryDate":"string","storage":"string","healthierAlternatives":["string"],"finalSummary":"string","unclear":["string"],"disclaimer":"string"}. nutritionBasis must state the exact printed basis (for example "per 100 g", "per serving (30 g)", "per pack") or be empty if not printed. nutritionSource must say whether values came from the label, printed pack, or common food knowledge when no label values are visible; never invent label values. Include only additives/preservatives, allergens, dates and nutrition values actually visible on the label. For natural foods/fruits/vegetables, give practical nutrient-purpose and meal-combination guidance without disease-curing claims. mealUse must give practical breakfast/lunch/dinner ideas (Indian examples when useful). servingGuidance and frequency must be practical and age/activity aware but not medical prescriptions. Do not label every packaged food unhealthy; explain balance/moderation based on visible facts.`,
+    other: `Return JSON: {"summary":"string","documentType":"string","keyFindings":["string"],"simpleExplanation":"string","precautions":["string"],"nextSteps":["string"],"doctorAdvice":"string","disclaimer":"string"}. This is a medical test report/document other than X-ray, blood test, or urine test (for example thyroid, lipid, vitamin, liver/kidney panel summary, ultrasound report text, discharge summary, prescription-like note is not supported). Only use visible/readable content. If unclear, say unclear.`,
   };
 
   const imageNote = type === 'xray'
@@ -217,7 +229,7 @@ function safeJsonParse(text) {
 function normalizeResult(type, obj) {
   const o = obj && typeof obj === 'object' ? obj : {};
   const arr = (v) => (Array.isArray(v) ? v.map((x) => safeString(x, 300)).filter(Boolean).slice(0, 20) : []);
-  if (type === 'report') {
+  if (type === 'report' || type === 'blood' || type === 'urine') {
     return {
       summary: safeString(o.summary, 1000),
       plainLanguageSummary: safeString(o.plainLanguageSummary, 1500),
@@ -313,6 +325,7 @@ function normalizeResult(type, obj) {
   if (type === 'food') {
     const n = o.nutrition && typeof o.nutrition === 'object' ? o.nutrition : {};
     const sf = o.suitableFor && typeof o.suitableFor === 'object' ? o.suitableFor : {};
+    const mu = o.mealUse && typeof o.mealUse === 'object' ? o.mealUse : {};
     return {
       summary: safeString(o.summary, 1000),
       brandName: safeString(o.brandName, 120),
@@ -320,6 +333,7 @@ function normalizeResult(type, obj) {
       foodCategory: safeString(o.foodCategory, 120),
       ingredients: safeString(o.ingredients, 1400),
       nutritionBasis: safeString(o.nutritionBasis, 80),
+      nutritionSource: safeString(o.nutritionSource, 220),
       nutrition: {
         calories: safeString(n.calories, 60),
         protein: safeString(n.protein, 60),
@@ -333,14 +347,24 @@ function normalizeResult(type, obj) {
       },
       additivesOrPreservatives: arr(o.additivesOrPreservatives),
       allergens: arr(o.allergens),
+      nutrientSupport: arr(o.nutrientSupport),
       whatGoodFor: arr(o.whatGoodFor),
       healthBenefits: arr(o.healthBenefits),
+      limitations: arr(o.limitations),
+      mealUse: {
+        breakfast: safeString(mu.breakfast, 300),
+        lunch: safeString(mu.lunch, 300),
+        dinner: safeString(mu.dinner, 300),
+      },
       howToUseHealthy: arr(o.howToUseHealthy),
       healthyCombinations: arr(o.healthyCombinations),
+      servingGuidance: safeString(o.servingGuidance, 260),
+      frequency: safeString(o.frequency, 260),
       suitableFor: {
         children: safeString(sf.children, 400),
         adults: safeString(sf.adults, 400),
         elderly: safeString(sf.elderly, 400),
+        fitness: safeString(sf.fitness, 400),
         weightManagement: safeString(sf.weightManagement, 400),
         proteinNeeds: safeString(sf.proteinNeeds, 400),
         ironNeeds: safeString(sf.ironNeeds, 400),
@@ -477,7 +501,7 @@ export default async function handler(req, res) {
     const response = await client.chat.completions.create({
       model,
       temperature: 0.2,
-      max_tokens: type === 'xray' ? 2200 : type === 'report' ? 2600 : 2800,
+      max_tokens: type === 'xray' ? 2200 : (type === 'report' || type === 'blood' || type === 'urine' || type === 'other') ? 2600 : 2800,
       response_format: { type: 'json_object' },
       messages: [
         { role: 'system', content: buildSystemPrompt(language, type) },

@@ -43,9 +43,102 @@ async function pdfToDataUrls(file, onProgress = () => {}) {
   return { images, pageCount, totalPages: document.numPages };
 }
 
+async function loadImage(source) {
+  const url = typeof source === 'string' ? source : URL.createObjectURL(source);
+  try {
+    return await new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error('IMAGE_LOAD_FAILED'));
+      img.src = url;
+    });
+  } finally {
+    if (typeof source !== 'string') URL.revokeObjectURL(url);
+  }
+}
+
+/**
+ * Improve OCR accuracy on real photographs of labels/reports by upscaling,
+ * converting to grayscale and boosting contrast/sharpness.
+ */
+async function preprocessImageForOcr(source) {
+  const img = await loadImage(source);
+  const maxSide = 2200;
+  const ratio = Math.min(1, maxSide / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+  const width = Math.max(1, Math.round((img.naturalWidth || img.width) * ratio));
+  const height = Math.max(1, Math.round((img.naturalHeight || img.height) * ratio));
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  ctx.drawImage(img, 0, 0, width, height);
+  const imageData = ctx.getImageData(0, 0, width, height);
+  const d = imageData.data;
+  // Grayscale + contrast stretch around mid-gray.
+  const contrast = 1.35;
+  for (let i = 0; i < d.length; i += 4) {
+    const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    const boosted = Math.max(0, Math.min(255, (gray - 128) * contrast + 128));
+    d[i] = boosted;
+    d[i + 1] = boosted;
+    d[i + 2] = boosted;
+  }
+  ctx.putImageData(imageData, 0, 0);
+  // Light unsharp mask using a blurred copy.
+  const blurred = document.createElement('canvas');
+  blurred.width = width;
+  blurred.height = height;
+  const bctx = blurred.getContext('2d');
+  if (bctx) {
+    bctx.filter = 'blur(1px)';
+    bctx.drawImage(canvas, 0, 0);
+    ctx.globalAlpha = 0.35;
+    ctx.globalCompositeOperation = 'difference';
+    ctx.drawImage(blurred, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  return canvas.toDataURL('image/png');
+}
+
+/**
+ * Detect printed barcodes in an uploaded image using the browser's native
+ * BarcodeDetector when available. Returns actual decoded values only.
+ */
+export async function detectBarcodes(file) {
+  if (!file || !String(file.type || '').startsWith('image/')) return [];
+  const Detector = typeof window !== 'undefined' ? window.BarcodeDetector : null;
+  if (!Detector) return [];
+  try {
+    const formats = (await Detector.getSupportedFormats?.()) || ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'];
+    const detector = new Detector({ formats });
+    const img = await loadImage(file);
+    const canvas = document.createElement('canvas');
+    const maxSide = 1800;
+    const ratio = Math.min(1, maxSide / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+    canvas.width = Math.max(1, Math.round((img.naturalWidth || img.width) * ratio));
+    canvas.height = Math.max(1, Math.round((img.naturalHeight || img.height) * ratio));
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    const found = await detector.detect(canvas);
+    return [...new Set((found || []).map((f) => String(f.rawValue || '').replace(/\D/g, ''))
+      .filter((v) => v.length >= 8 && v.length <= 14))].slice(0, 5);
+  } catch {
+    return [];
+  }
+}
+
+function mergeOcrText(a, b) {
+  const linesA = String(a || '').split('\n').map((l) => clean(l)).filter(Boolean);
+  const linesB = String(b || '').split('\n').map((l) => clean(l)).filter(Boolean);
+  const seen = new Set(linesA.map((l) => l.toLowerCase()));
+  const extra = linesB.filter((l) => !seen.has(l.toLowerCase()));
+  return [...linesA, ...extra].join('\n').trim();
+}
+
 export async function extractTextFromFile(file, onProgress = () => {}) {
   onProgress(2);
-  const worker = await getWorker((p) => onProgress(10 + Math.round(p * 0.85)));
+  const worker = await getWorker((p) => onProgress(10 + Math.round(p * 0.75)));
   const sources = [];
   if (file.type === 'application/pdf') {
     const pdf = await pdfToDataUrls(file, onProgress);
@@ -57,8 +150,19 @@ export async function extractTextFromFile(file, onProgress = () => {}) {
   for (let i = 0; i < sources.length; i += 1) {
     const result = await worker.recognize(sources[i], {}, { text: true });
     const chunk = (result.data?.text || '').trim();
-    if (chunk) text += (text ? '\n\n' : '') + chunk;
-    onProgress(10 + Math.round(((i + 1) / sources.length) * 88));
+    if (chunk) text = mergeOcrText(text, chunk);
+    // Second pass on enhanced image for small/blurry print on photos and PDF pages.
+    try {
+      const enhanced = await preprocessImageForOcr(sources[i]);
+      if (enhanced) {
+        const enhancedResult = await worker.recognize(enhanced, {}, { text: true });
+        const enhancedChunk = (enhancedResult.data?.text || '').trim();
+        if (enhancedChunk) text = mergeOcrText(text, enhancedChunk);
+      }
+    } catch (error) {
+      console.warn('[NUTRICARE] OCR enhancement pass skipped', error);
+    }
+    onProgress(10 + Math.round(((i + 1) / sources.length) * 85));
   }
   onProgress(100);
   return text.replace(/\n{3,}/g, '\n\n').trim();
@@ -74,13 +178,14 @@ function toNumber(value) {
 
 function findRangeMatch(text, bracketedOnly = false) {
   const s = String(text || '');
+  const num = '(-?\\d+(?:,\\d{3})*(?:\\.\\d+)?)';
   const m = bracketedOnly
-    ? s.match(/[\(\[\{]\s*(-?\d+(?:\.\d+)?)\s*(?:-|to|–|—|\.\.)\s*(-?\d+(?:\.\d+)?)[\)\]\}]/i)
-    : s.match(/(-?\d+(?:\.\d+)?)\s*(?:-|to|–|—|\.\.)\s*(-?\d+(?:\.\d+)?)/i);
+    ? s.match(new RegExp(`[\\(\\[\\{]\\s*${num}\\s*(?:-|to|–|—|\\.\\.)\\s*${num}[\\)\\]\\}]`, 'i'))
+    : s.match(new RegExp(`${num}\\s*(?:-|to|–|—|\\.\\.)\\s*${num}`, 'i'));
   if (!m) return null;
-  const low = Number(m[1]);
-  const high = Number(m[2]);
-  if (!Number.isFinite(low) || !Number.isFinite(high) || high < low) return null;
+  const low = toNumber(m[1]);
+  const high = toNumber(m[2]);
+  if (low == null || high == null || high < low) return null;
   return { low, high, raw: m[0], index: m.index };
 }
 
@@ -121,6 +226,13 @@ const REPORT_TESTS = [
   { key: 'vitamin_d', label: 'Vitamin D', patterns: ['vitamin d', '25-oh', '25 hydroxy'], unit: 'ng/mL', low: 30, high: 100, meaning: 'Supports bones and immunity.', lowAdvice: 'Low vitamin D is common; sunlight/food/doctor advice may help.', highAdvice: 'Very high levels can be harmful; consult doctor.' },
   { key: 'vitamin_b12', label: 'Vitamin B12', patterns: ['vitamin b12', 'b12', 'cobalamin'], unit: 'pg/mL', low: 200, high: 900, meaning: 'Needed for nerves and blood cells.', lowAdvice: 'May cause tiredness/tingling; discuss supplements with doctor.', highAdvice: 'Usually reviewed with clinical context.' },
   { key: 'tsh', label: 'TSH', patterns: ['tsh', 'thyroid stimulating'], unit: 'uIU/mL', low: 0.4, high: 4.5, meaning: 'Thyroid function marker.', lowAdvice: 'May suggest overactive thyroid; consult doctor.', highAdvice: 'May suggest underactive thyroid; consult doctor.' },
+  { key: 'esr', label: 'ESR', patterns: ['\\besr\\b', 'erythrocyte sedimentation'], unit: 'mm/hr', low: 0, high: 20, meaning: 'How quickly red cells settle; a non-specific inflammation marker.', lowAdvice: 'Usually not concerning.', highAdvice: 'May indicate inflammation or infection; needs clinical correlation.' },
+  { key: 'crp', label: 'CRP', patterns: ['\\bcrp\\b', 'c-reactive protein'], unit: 'mg/L', low: 0, high: 5, meaning: 'A protein that can rise with inflammation.', lowAdvice: 'Usually not concerning.', highAdvice: 'May suggest inflammation or infection; interpret with symptoms and doctor advice.' },
+  { key: 'sodium', label: 'Sodium', patterns: ['\\bsodium\\b', '\\bna\\+?\\b'], unit: 'mmol/L', low: 135, high: 145, meaning: 'Electrolyte important for fluids, nerves and muscles.', lowAdvice: 'Low sodium can cause weakness/confusion; seek medical advice.', highAdvice: 'May relate to dehydration; review with doctor.' },
+  { key: 'potassium', label: 'Potassium', patterns: ['\\bpotassium\\b', '\\bk\\+?\\b'], unit: 'mmol/L', low: 3.5, high: 5.1, meaning: 'Electrolyte important for heart and muscle function.', lowAdvice: 'Low potassium can affect muscles/heart rhythm; seek medical advice.', highAdvice: 'High potassium can be serious; seek urgent medical advice.', criticalLow: 2.5, criticalHigh: 6.0 },
+  { key: 'chloride', label: 'Chloride', patterns: ['\\bchloride\\b', '\\bcl-?\\b'], unit: 'mmol/L', low: 98, high: 107, meaning: 'Electrolyte related to fluid and acid-base balance.', lowAdvice: 'May occur with vomiting or fluid loss; review with doctor.', highAdvice: 'May occur with dehydration or kidney issues; review with doctor.' },
+  { key: 'calcium', label: 'Calcium', patterns: ['\\bcalcium\\b', '\\bca\\+?\\b'], unit: 'mg/dL', low: 8.5, high: 10.5, meaning: 'Mineral important for bones, muscles and nerves.', lowAdvice: 'May cause cramps/tingling; discuss with doctor.', highAdvice: 'May need medical review; avoid excess supplements unless prescribed.' },
+  { key: 'uric_acid', label: 'Uric Acid', patterns: ['uric acid'], unit: 'mg/dL', low: 3.5, high: 7.2, meaning: 'Waste product linked to gout and kidney stones in some people.', lowAdvice: 'Usually not concerning.', highAdvice: 'May increase gout/kidney stone risk; hydration and doctor advice may help.' },
 
   // Urine routine (numeric)
   { key: 'urine_specific_gravity', section: 'urine', label: 'Specific Gravity (Urine)', patterns: ['specific gravity', 'sp. gravity', 'sp gravity'], unit: '', low: 1.005, high: 1.030, meaning: 'Concentration of the urine sample.', lowAdvice: 'May be seen with high fluid intake; interpret with hydration and report notes.', highAdvice: 'May be seen with dehydration or sugars in urine; confirm with doctor.' },
@@ -138,12 +250,16 @@ const REPORT_TESTS = [
 const URINE_TEXT_TESTS = [
   { key: 'urine_protein_text', label: 'Urine Protein', patterns: ['protein', 'albumin'], reference: 'Negative', highAdvice: 'Protein in urine can need medical review; confirm with a doctor.' },
   { key: 'urine_glucose_text', label: 'Urine Glucose', patterns: ['glucose', 'sugar'], reference: 'Negative', highAdvice: 'Sugar in urine can relate to high blood sugar; confirm with a doctor.' },
-  { key: 'urine_ketones', label: 'Urine Ketones', patterns: ['ketone'], reference: 'Negative', highAdvice: 'Ketones can occur with fasting, vomiting or diabetes; seek medical advice.' },
+  { key: 'urine_ketones', label: 'Urine Ketones', patterns: ['ketones?'], reference: 'Negative', highAdvice: 'Ketones can occur with fasting, vomiting or diabetes; seek medical advice.' },
   { key: 'urine_bilirubin', label: 'Urine Bilirubin', patterns: ['bilirubin'], reference: 'Negative', highAdvice: 'May relate to liver/biliary issues; consult a doctor.' },
   { key: 'urine_blood', label: 'Urine Blood', patterns: ['occult blood', 'blood'], reference: 'Negative', highAdvice: 'Blood in urine needs medical review; consult a doctor.' },
-  { key: 'urine_nitrite', label: 'Urine Nitrite', patterns: ['nitrite'], reference: 'Negative', highAdvice: 'May suggest bacterial urinary infection; consult a doctor.' },
+  { key: 'urine_nitrite', label: 'Urine Nitrite', patterns: ['nitrites?'], reference: 'Negative', highAdvice: 'May suggest bacterial urinary infection; consult a doctor.' },
   { key: 'urine_leukocyte_esterase', label: 'Leukocyte Esterase', patterns: ['leukocyte esterase', 'leucocyte esterase'], reference: 'Negative', highAdvice: 'May suggest urinary infection/inflammation; consult a doctor.' },
   { key: 'urine_urobilinogen_text', label: 'Urobilinogen', patterns: ['urobilinogen'], reference: 'Normal / negative', highAdvice: 'May need clinical review; discuss with a doctor.' },
+  { key: 'urine_bacteria', label: 'Bacteria (Urine)', patterns: ['bacteria'], reference: 'Absent / not seen', highAdvice: 'Bacteria in urine may suggest infection or contamination; confirm with symptoms and a doctor.' },
+  { key: 'urine_crystals', label: 'Crystals (Urine)', patterns: ['crystals?'], reference: 'Absent / none', highAdvice: 'Crystals can be seen with dehydration or stone risk; discuss with a doctor if recurrent.' },
+  { key: 'urine_colour', label: 'Urine Colour', patterns: ['colour', 'color'], reference: 'Pale yellow / straw', highAdvice: 'Unusual urine colour can relate to hydration, foods, medicines or illness; review with a doctor if persistent.' },
+  { key: 'urine_appearance', label: 'Urine Appearance', patterns: ['appearance', 'clarity', 'turbidity'], reference: 'Clear', highAdvice: 'Cloudy/turbid urine can occur with infection, crystals or contamination; confirm with a doctor if persistent.' },
 ];
 
 function statusFor(value, low, high, criticalLow, criticalHigh) {
@@ -175,6 +291,11 @@ function doctorForKey(key) {
     urine_blood: 'General physician / Urologist', urine_nitrite: 'General physician / Urologist',
     urine_leukocyte_esterase: 'General physician / Urologist',
     urine_urobilinogen: 'Gastroenterologist', urine_urobilinogen_text: 'Gastroenterologist',
+    urine_bacteria: 'General physician / Urologist', urine_crystals: 'General physician / Urologist',
+    urine_colour: 'General physician', urine_appearance: 'General physician / Urologist',
+    esr: 'General physician', crp: 'General physician', sodium: 'General physician / Nephrologist',
+    potassium: 'General physician / Nephrologist', chloride: 'General physician / Nephrologist',
+    calcium: 'General physician / Endocrinologist', uric_acid: 'General physician / Rheumatologist',
   };
   return map[key] || 'General physician';
 }
@@ -212,6 +333,13 @@ const TEST_EXPLANATIONS = {
   vitamin_d: { whatItIs: '25-hydroxy vitamin D, the main measure of vitamin D status.', whyTested: 'To check bone health–related vitamin D levels.', highReasons: ['Excess supplementation'], lowReasons: ['Limited sunlight', 'Low dietary intake', 'Malabsorption'], precautions: ['Discuss appropriate sunlight, food sources and any supplements with a doctor.'] },
   vitamin_b12: { whatItIs: 'Vitamin B12, needed for nerve function and red blood cell formation.', whyTested: 'To investigate tiredness, tingling or anaemia.', highReasons: ['Usually reviewed in context', 'Supplementation'], lowReasons: ['Low animal-food intake', 'Absorption problems', 'Long-term metformin or acid-reducing medicines'], precautions: ['Consult a doctor before supplementation, especially with nerve symptoms.'] },
   tsh: { whatItIs: 'Thyroid-stimulating hormone, which reflects thyroid gland activity.', whyTested: 'To screen for underactive or overactive thyroid.', highReasons: ['Underactive thyroid', 'Hashimoto thyroiditis'], lowReasons: ['Overactive thyroid', 'Excess thyroid medicine'], precautions: ['Follow up with an endocrinologist; free T4/T3 may be needed for confirmation.'] },
+  esr: { whatItIs: 'Erythrocyte sedimentation rate, a non-specific inflammation marker.', whyTested: 'To look for inflammation or infection patterns.', highReasons: ['Inflammation', 'Infection', 'Anaemia'], lowReasons: ['Usually not concerning'], precautions: ['ESR alone does not identify the cause; clinical correlation is needed.'] },
+  crp: { whatItIs: 'C-reactive protein, which can rise during inflammation.', whyTested: 'To look for inflammation or infection.', highReasons: ['Infection', 'Inflammation', 'Tissue injury'], lowReasons: ['Usually not concerning'], precautions: ['CRP alone does not diagnose the cause; discuss with a doctor.'] },
+  sodium: { whatItIs: 'An electrolyte that helps control fluid balance, nerves and muscles.', whyTested: 'To assess hydration and electrolyte balance.', highReasons: ['Dehydration', 'Low fluid intake'], lowReasons: ['Excess water intake', 'Vomiting/diarrhoea', 'Medicines'], precautions: ['Severe symptoms like confusion need urgent medical care.'] },
+  potassium: { whatItIs: 'An electrolyte essential for heart, nerve and muscle function.', whyTested: 'To assess electrolyte balance, especially with kidney or medicine issues.', highReasons: ['Kidney problems', 'Certain medicines', 'Sample haemolysis'], lowReasons: ['Vomiting/diarrhoea', 'Diuretics', 'Low intake'], precautions: ['Very high or low potassium can affect heart rhythm; seek medical advice urgently if severe.'] },
+  chloride: { whatItIs: 'An electrolyte involved in fluid and acid-base balance.', whyTested: 'Part of electrolyte/kidney assessment.', highReasons: ['Dehydration', 'Kidney issues'], lowReasons: ['Vomiting', 'Fluid loss'], precautions: ['Interpret with sodium, potassium and kidney tests.'] },
+  calcium: { whatItIs: 'A mineral needed for bones, muscles, nerves and clotting.', whyTested: 'To assess bone/mineral balance and symptoms like cramps or weakness.', highReasons: ['Parathyroid issues', 'Excess supplements'], lowReasons: ['Low vitamin D', 'Low albumin', 'Parathyroid issues'], precautions: ['Do not take calcium/vitamin D supplements without medical advice.'] },
+  uric_acid: { whatItIs: 'A waste product formed from purine breakdown.', whyTested: 'To evaluate gout risk or kidney stone risk.', highReasons: ['High purine diet', 'Reduced kidney excretion', 'Dehydration'], lowReasons: ['Usually not concerning'], precautions: ['Hydration and diet changes may help; consult a doctor for persistent high values.'] },
   urine_specific_gravity: { whatItIs: 'How concentrated or diluted the urine is.', whyTested: 'To assess hydration and kidney concentrating ability.', highReasons: ['Dehydration', 'Sugar in urine'], lowReasons: ['High fluid intake', 'Dilute urine'], precautions: ['Interpret with fluid intake and other urine results.'] },
   urine_ph: { whatItIs: 'Acidity or alkalinity of the urine.', whyTested: 'Part of routine urinalysis; can hint at diet, metabolism or infection.', highReasons: ['Alkaline urine', 'Some urinary infections', 'Diet'], lowReasons: ['Acidic urine', 'Diet', 'Metabolic conditions'], precautions: ['One pH value alone does not diagnose disease; interpret with the full report.'] },
   urine_wbc: { whatItIs: 'White blood cells (pus cells) seen under the microscope in urine.', whyTested: 'To check for urinary tract inflammation or infection.', highReasons: ['Urinary tract infection', 'Inflammation', 'Sample contamination'], lowReasons: ['Usually not a concern'], precautions: ['A single raised count does not prove infection; a clean-catch repeat test and doctor review may be needed.'] },
@@ -229,6 +357,10 @@ const TEST_EXPLANATIONS = {
   urine_nitrite: { whatItIs: 'A chemical produced by certain bacteria in urine.', whyTested: 'Dipstick screening clue for bacterial urinary infection.', highReasons: ['Bacterial urinary infection', 'Dietary nitrates'], lowReasons: ['Negative/normal'], precautions: ['Not diagnostic alone; confirm with symptoms, microscopy and a doctor.'] },
   urine_leukocyte_esterase: { whatItIs: 'An enzyme released by white blood cells in urine.', whyTested: 'Dipstick screening clue for urinary inflammation/infection.', highReasons: ['Urinary infection or inflammation', 'Sample contamination'], lowReasons: ['Negative/normal'], precautions: ['Interpret with nitrite, pus cells and symptoms; do not self-start antibiotics.'] },
   urine_urobilinogen_text: { whatItIs: 'Dipstick check for urobilinogen.', whyTested: 'Part of routine urine screening.', highReasons: ['Liver or blood-related conditions'], lowReasons: ['Negative/normal'], precautions: ['Interpret with the rest of the report and a doctor.'] },
+  urine_bacteria: { whatItIs: 'Bacteria seen in urine microscopy or culture note.', whyTested: 'To look for possible urinary infection or contamination.', highReasons: ['Urinary tract infection', 'Contaminated sample'], lowReasons: ['Not seen/normal'], precautions: ['A clean-catch sample and doctor review are needed; do not self-start antibiotics.'] },
+  urine_crystals: { whatItIs: 'Microscopic crystals seen in urine.', whyTested: 'To look for stone-forming tendency or metabolic issues.', highReasons: ['Dehydration', 'Stone risk', 'Diet/metabolic factors'], lowReasons: ['Not seen/normal'], precautions: ['Drink adequate fluids unless restricted; discuss recurrent stones with a doctor.'] },
+  urine_colour: { whatItIs: 'The visible colour of the urine sample.', whyTested: 'Basic urinalysis observation that can reflect hydration and other factors.', highReasons: ['Dehydration', 'Foods/medicines', 'Blood or bile pigments'], lowReasons: ['Usually normal when pale yellow'], precautions: ['Persistent red/brown/dark urine needs medical review.'] },
+  urine_appearance: { whatItIs: 'How clear or cloudy the urine looks.', whyTested: 'Basic urinalysis observation.', highReasons: ['Infection', 'Crystals', 'Contamination', 'Dehydration'], lowReasons: ['Clear appearance is usually normal'], precautions: ['Cloudy urine with burning, fever or pain needs doctor review.'] },
 };
 
 function explanationFor(key, status) {
@@ -251,29 +383,41 @@ function extractReportValue(valueSource, def) {
     } catch {}
   }
   src = src.replace(/\b25\s*-\s*oh\b/ig, ' ');
-  const withUnit = src.match(new RegExp(`(-?\\d+(?:\\.\\d+)?)\\s*(${UNIT_PATTERN})`, 'i'));
-  if (withUnit) return Number(withUnit[1]);
-  const nums = (src.match(/-?\d+(?:\.\d+)?/g) || []).map(Number).filter((n) => Number.isFinite(n));
+  const withUnit = src.match(new RegExp(`(-?\\d+(?:,\\d{3})*(?:\\.\\d+)?)\\s*(${UNIT_PATTERN})`, 'i'));
+  if (withUnit) return toNumber(withUnit[1]);
+  const nums = (src.match(/-?\d+(?:,\d{3})*(?:\.\d+)?/g) || []).map(toNumber).filter((n) => n != null);
   return nums.length ? nums[0] : null;
 }
 
-export function analyzeReportText(text, profile = {}) {
+export function analyzeReportText(text, profile = {}, sectionHint = '') {
   const lines = String(text || '').split('\n').map((line) => clean(line)).filter(Boolean);
   const rows = [];
   const seen = new Set();
-  let section = 'blood';
+  const hint = String(sectionHint || '').toLowerCase();
+  let section = hint === 'urine' ? 'urine' : 'blood';
 
   for (const rawLine of lines) {
     const line = clean(rawLine);
     const lower = line.toLowerCase();
 
     // Detect report sections so urine results are never checked against blood ranges.
-    if (/^\s*(?:urine|urinalysis|urine\s+routine|urine\s+r\/?m|urine\s+examination)\b/.test(lower)) {
-      section = 'urine';
-    } else if (/^\s*(?:blood|cbc|complete\s+blood|hematology|haematology|biochemistry|serology|lipid\s+profile|thyroid|liver\s+function|kidney\s+function|blood\s+sugar)\b/.test(lower)) {
-      section = 'blood';
+    const looksUrine = /\b(urine|urinalysis|pus cells?|urine\s+r\/?m|urine\s+examination|ketone|nitrite|leukocyte esterase|epithelial cells?|casts?|crystals?)\b/i.test(lower);
+    const looksBlood = /\b(cbc|complete\s+blood|hematology|haematology|biochemistry|serology|lipid\s+profile|thyroid|liver\s+function|kidney\s+function|blood\s+sugar|hemoglobin|haemoglobin|platelet|wbc|rbc)\b/i.test(lower);
+    const bloodSectionHeader = /^\s*(?:blood\s+(?:test|report|count|sugar|group|pressure)|cbc|complete\s+blood|hematology|haematology|biochemistry|serology|lipid\s+profile|thyroid|liver\s+function|kidney\s+function)\b/i.test(lower);
+    if (hint === 'urine') {
+      if (bloodSectionHeader) section = 'blood';
+      else section = 'urine';
+    } else if (hint === 'blood') {
+      if (/^\s*(?:urine|urinalysis|urine\s+routine|urine\s+r\/?m|urine\s+examination)\b/.test(lower)) section = 'urine';
+      else section = 'blood';
+    } else {
+      if (/^\s*(?:urine|urinalysis|urine\s+routine|urine\s+r\/?m|urine\s+examination)\b/.test(lower) || (looksUrine && !looksBlood)) {
+        section = 'urine';
+      } else if (bloodSectionHeader) {
+        section = 'blood';
+      }
     }
-    const lineIsUrine = section === 'urine' || /\burine\b|urinalysis|\/hpf|\/hp\b/.test(lower);
+    const lineIsUrine = section === 'urine' || (hint !== 'blood' && /\burine\b|urinalysis|\/hpf|\/hp\b/.test(lower));
     const context = lineIsUrine ? 'urine' : 'blood';
 
     const candidates = REPORT_TESTS.filter((d) => (d.section || 'blood') === context);
@@ -297,7 +441,7 @@ export function analyzeReportText(text, profile = {}) {
         const status = resultRange
           ? (resultRange.low > refHigh ? 'high' : resultRange.high < refLow ? 'low' : statusFor((resultRange.low + resultRange.high) / 2, refLow, refHigh, def.criticalLow, def.criticalHigh))
           : statusFor(value, refLow, refHigh, def.criticalLow, def.criticalHigh);
-        const unitMatch = line.match(new RegExp(UNIT_PATTERN, 'i'));
+        const unitMatch = line.match(new RegExp(`(${UNIT_PATTERN})`, 'i'));
         const reference = refRange ? `${refRange.low} - ${refRange.high}` : `${def.low} - ${def.high}`;
         const exp = explanationFor(def.key, status);
         rows.push({
@@ -323,32 +467,35 @@ export function analyzeReportText(text, profile = {}) {
       }
     }
 
-    // Urine dipstick text results (Negative / Trace / Positive).
+    // Urine dipstick / qualitative text results.
     if (context === 'urine') {
       const textDef = URINE_TEXT_TESTS.find((d) => d.patterns.some((p) => new RegExp(`\\b${p}\\b`, 'i').test(lower)));
       if (textDef && !seen.has(textDef.key)) {
-        const tm = lower.match(/\b(negative|nil|absent|not\s+detected|normal|trace|positive|present)\b|\+{1,4}/);
+        const tm = lower.match(/\b(negative|nil|absent|not\s+detected|none|not\s+seen|normal|trace|positive|present|seen|clear|cloudy|turbid|hazy|pale\s+yellow|dark\s+yellow|yellow|amber|red|brown|orange|green)\b|\+{1,4}/);
         if (tm) {
-          const word = tm[0];
-          const isNormal = ['negative', 'nil', 'absent', 'not detected', 'normal'].includes(word);
-          const status = isNormal ? 'normal' : 'high';
+          const word = clean(tm[0]);
+          const normalWords = ['negative', 'nil', 'absent', 'not detected', 'none', 'not seen', 'normal', 'clear', 'pale yellow', 'yellow', 'straw'];
+          const cautionWords = ['trace'];
+          const isNormal = normalWords.includes(word.toLowerCase());
+          const isCaution = cautionWords.includes(word.toLowerCase());
+          const status = isNormal ? 'normal' : isCaution ? 'high' : 'high';
           const exp = explanationFor(textDef.key, status);
           rows.push({
             key: textDef.key,
             section: 'urine',
             test: textDef.label,
-            result: word.toUpperCase() === word ? word : clean(word),
+            result: word,
             value: null,
             unit: '',
             reference: textDef.reference,
             referenceSource: 'general',
             status,
-            meaning: 'Urine dipstick / microscopy finding as printed on the report.',
+            meaning: 'Urine report finding as printed on the report.',
             whatItIs: exp.whatItIs,
             whyTested: exp.whyTested,
             possibleReasons: exp.possibleReasons,
             precautions: exp.precautions,
-            advice: isNormal ? 'Within the general negative/normal range shown.' : textDef.highAdvice,
+            advice: isNormal ? 'Within the general expected range/appearance shown.' : (isCaution ? `Trace finding reported. ${textDef.highAdvice}` : textDef.highAdvice),
             doctor: doctorForKey(textDef.key),
           });
           seen.add(textDef.key);
@@ -365,12 +512,12 @@ export function analyzeReportText(text, profile = {}) {
     let valueSource = line;
     if (refRange) valueSource = valueSource.replace(refRange.raw, ' ');
     if (resultRange) valueSource = valueSource.replace(resultRange.raw, ' ');
-    const generic = valueSource.match(/^(.{2,60}?)[\s:.]+(-?\d+(?:\.\d+)?)\s*([a-z%\/µμ0-9-]{0,18})?/i);
+    const generic = valueSource.match(/^(.{2,60}?)[\s:.]+(-?\d+(?:,\d{3})*(?:\.\d+)?)\s*([a-z%\/µμ0-9-]{0,18})?/i);
     if (!generic && !resultRange) continue;
     const test = clean((generic?.[1] || line.split(/\s{2,}|:/)[0] || '').replace(/^(?:sl\.?\s*no\.?|s\.?no\.?|test|parameter|investigation)\s*/i, ''));
     if (test.length < 2 || /^(?:test|result|unit|reference|normal|range|page|date)$/i.test(test)) continue;
     if (rows.some((r) => norm(r.test).includes(norm(test)) || norm(test).includes(norm(r.test).split('(')[0].trim()))) continue;
-    const value = resultRange ? null : Number(generic[2]);
+    const value = resultRange ? null : toNumber(generic[2]);
     const low = refRange ? refRange.low : null;
     const high = refRange ? refRange.high : null;
     const status = resultRange
@@ -767,6 +914,17 @@ function findInLines(lines, regex, group = 1) {
   return '';
 }
 
+// Strip repeated label prefixes such as "Composition: Each tablet contains ...".
+function stripCompositionPrefix(value) {
+  let s = clean(value).replace(/^[\s:-]+/, '');
+  for (let i = 0; i < 4; i += 1) {
+    const next = s.replace(/^(?:composition|each\s+(?:tablet|capsule|ml|5ml|tube|spray|sachet|dose|100\s*ml)\s+contains?|contains?|active\s+ingredient(?:s)?|generic(?:\s+name)?)\s*[:\-]?\s*/i, '');
+    if (next === s) break;
+    s = next;
+  }
+  return s.replace(/\s*\.\s*$/, '');
+}
+
 export function parseMedicineText(text) {
   const raw = String(text || '');
   const joined = clean(raw);
@@ -775,8 +933,9 @@ export function parseMedicineText(text) {
   const explicitName = findInLines(lines, /\b(?:brand\s+name|product\s+name)\s*[:\-]\s*(.{2,100})/i);
   const name = explicitName ||
     clean(lines.find((l) => l.length > 2 && !/^(?:batch|mfg|mfd|exp|mrp|rs\.?|price|net|qty|dose|dosage|reg\.?|license|each|contains|storage|warning|schedule)/i.test(l)) || '').slice(0, 100);
-  const generic = findInLines(lines, /^(?:composition|each\s+(?:tablet|capsule|ml|5ml|tube|spray)\s+contains?|contains?|active\s+ingredient(?:s)?|generic)\s*[:\-]?\s*(.{3,180})$/i)
-    .replace(/\s*\.\s*$/, '');
+  const generic = stripCompositionPrefix(
+    findInLines(lines, /^(?:composition|each\s+(?:tablet|capsule|ml|5ml|tube|spray)\s+contains?|contains?|active\s+ingredient(?:s)?|generic)\s*[:\-]?\s*(.{3,180})$/i),
+  );
   const strength = (joined.match(/(\d+(?:\.\d+)?\s*(?:mg|mcg|g|ml|iu|%|w\/w|w\/v|v\/v)(?:\s*\/\s*\d+(?:\.\d+)?\s*(?:mg|mcg|g|ml))?)/i) || [])[1] || '';
   const form = (joined.match(/\b(tablet|tab|capsule|cap|syrup|suspension|injection|inj|drops|drop|cream|ointment|gel|powder|inhaler|spray|solution|lotion)\b/i) || [])[1] || '';
   const expiry = findInLines(lines, new RegExp(`\\b(?:exp(?:iry)?(?:\\s*date)?|use\\s+before)\\s*[:\-]?\\s*${datePattern}`, 'i'));

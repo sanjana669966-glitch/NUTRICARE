@@ -7,6 +7,7 @@ const LABELS = {
   '/login': 'nav.login',
   '/dashboard': 'nav.dashboard',
   '/scanner': 'nav.scanner',
+  '/fitness': 'nav.fitness',
   '/sectors': 'nav.sectors',
   '/sector-info': 'sectors.title',
   '/assessment': 'assessment.title',

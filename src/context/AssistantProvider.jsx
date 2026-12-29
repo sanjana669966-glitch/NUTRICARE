@@ -22,6 +22,7 @@ const ROUTE_EXPLAIN = {
   '/': 'assistant.explainHome',
   '/dashboard': 'assistant.explainDashboard',
   '/scanner': 'assistant.explainScanner',
+  '/fitness': 'assistant.explainFitness',
   '/sectors': 'assistant.explainSectors',
   '/sector-info': 'assistant.explainSectorInfo',
   '/assessment': 'assistant.explainAssessment',
@@ -35,6 +36,7 @@ const ROUTE_HOWTO = {
   '/': 'assistant.howHome',
   '/dashboard': 'assistant.howDashboard',
   '/scanner': 'assistant.howScanner',
+  '/fitness': 'assistant.howFitness',
   '/sectors': 'assistant.howSectors',
   '/sector-info': 'assistant.howSectorInfo',
   '/assessment': 'assistant.howAssessment',
@@ -45,16 +47,17 @@ const ROUTE_HOWTO = {
   '/login': 'assistant.howLogin',
 };
 
-// Fallback spoken navigation for the seven-step journey. Pages with their own
+// Fallback spoken navigation for the eight-step journey. Pages with their own
 // handlers (home registration, assessment) intercept these commands first.
 const ROUTE_NEXT = {
   '/': '/dashboard',
   '/dashboard': '/sectors',
   '/scanner': '/sectors',
+  '/fitness': '/suggestions',
   '/sectors': null, // user must pick a health topic
   '/sector-info': '/assessment',
-  '/assessment': '/suggestions',
-  '/suggestions': '/doctor',
+  '/assessment': '/fitness',
+  '/suggestions': '/dashboard',
   '/doctor': '/report',
   '/report': null, // report should be saved/exported from the page
   '/history': '/sectors',
@@ -92,10 +95,11 @@ const ROUTE_PREV = {
   '/': null,
   '/dashboard': '/',
   '/scanner': '/dashboard',
+  '/fitness': '/assessment',
   '/sectors': '/dashboard',
   '/sector-info': '/sectors',
   '/assessment': '/sector-info',
-  '/suggestions': '/assessment',
+  '/suggestions': '/fitness',
   '/doctor': '/suggestions',
   '/report': '/doctor',
   '/history': '/dashboard',

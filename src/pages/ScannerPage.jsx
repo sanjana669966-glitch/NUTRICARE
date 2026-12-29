@@ -6,7 +6,8 @@ import { useTranslation } from '../hooks/useTranslation';
 import { useApp } from '../hooks/useApp';
 import { IMAGES } from '../data/images';
 import { SCANNER_TYPES, XRAY_TYPES } from '../data/sectors';
-import { extractTextFromFile, parseFoodText, analyzeReportText, parseXrayText, parseMedicineText } from '../services/ocrService';
+import { extractTextFromFile, detectBarcodes, parseFoodText, analyzeReportText, parseXrayText, parseMedicineText } from '../services/ocrService';
+import { lookupDrugReference, lookupFoodReference } from '../services/referenceData';
 import { deleteScanFile, formatBytes, revokeScanPreview, uploadScanFile } from '../services/storageService';
 import { deleteUpload, saveUpload } from '../services/dataService';
 import { formatDate } from '../utils/helpers';
@@ -18,8 +19,10 @@ const DEMO_TEXT = {
   food: 'ORGANIC OATS\nIngredients: rolled oats, almonds, flax seeds, salt\nAllergens: Contains tree nuts\nNutrition per 100g: Energy 380 kcal, Protein 13g, Carbohydrate 67g, Sugar 1g, Fat 7g, Saturated Fat 1g, Fibre 10g, Sodium 5mg',
   medicine: 'Paracetamol Tablets IP 500mg\nEach tablet contains Paracetamol IP 500mg\nUsed for relief of fever and mild pain\nStorage: Store below 25 C. Keep out of reach of children.\nMfg: 01/2025  Exp: 12/2027\nSchedule H warning: To be sold by retail on prescription of a registered medical practitioner only.',
   xray: 'CHEST X-RAY PA VIEW\nFindings: Lungs are clear. No acute consolidation or effusion.\nHeart size normal. No fracture seen.\nImpression: Normal chest radiograph.',
-  report: 'Hemoglobin 10.8 g/dL (12-16)\nRBC 4.1 million/uL (4.0-5.5)\nWBC 12500 cells/uL (4000-11000)\nPlatelet Count 180000 /uL (150000-450000)\nHematocrit 34 % (36-48)\nMCV 74 fL (80-100)\nMCH 24 pg (27-33)\nMCHC 30 g/dL (32-36)\nFasting Glucose 118 mg/dL (70-100)\nHbA1c 6.2 % (4.0-5.6)\nCreatinine 1.0 mg/dL (0.6-1.3)\nALT 42 U/L (7-56)\nFerritin 12 ng/mL (20-250)\nVitamin B12 320 pg/mL (200-900)',
-  other: 'Discharge Summary\nDiagnosis: Mild dehydration\nAdvice: Oral fluids, ORS, rest.\nFollow up if symptoms worsen or fever persists.',
+  blood: 'Hemoglobin 10.8 g/dL (12-16)\nRBC 4.1 million/uL (4.0-5.5)\nWBC 12500 cells/uL (4000-11000)\nPlatelet Count 180000 /uL (150000-450000)\nHematocrit 34 % (36-48)\nMCV 74 fL (80-100)\nMCH 24 pg (27-33)\nMCHC 30 g/dL (32-36)\nFasting Glucose 118 mg/dL (70-100)\nHbA1c 6.2 % (4.0-5.6)\nCreatinine 1.0 mg/dL (0.6-1.3)\nALT 42 U/L (7-56)\nFerritin 12 ng/mL (20-250)\nVitamin B12 320 pg/mL (200-900)\nESR 28 mm/hr (0-20)\nCRP 8 mg/L (0-5)',
+  urine: 'Urine Routine Examination\nColour: Pale Yellow\nAppearance: Slightly turbid\npH: 6.5 (4.5-8.0)\nSpecific Gravity: 1.020 (1.005-1.030)\nProtein: Trace\nGlucose: Negative\nKetones: Negative\nNitrite: Positive\nLeukocyte Esterase: Positive\nPus Cells: 12-15 /hpf (0-5)\nRBC: 2-3 /hpf (0-2)\nEpithelial Cells: 4-6 /hpf (0-5)\nBacteria: Present',
+  other: 'Thyroid Profile Report\nTSH 7.8 uIU/mL (0.4-4.5)\nFree T4 0.7 ng/dL (0.8-1.8)\nFree T3 2.8 pg/mL (2.3-4.2)\nImpression: Pattern may need doctor review. Correlate clinically.',
+  report: 'Hemoglobin 10.8 g/dL (12-16)\nRBC 4.1 million/uL (4.0-5.5)\nWBC 12500 cells/uL (4000-11000)',
 };
 
 function CardShell({ title, children, subtitle }) {
@@ -76,6 +79,129 @@ async function makeImageDataUrl(file, maxEdge = 1280, quality = 0.78) {
   ctx.fillRect(0, 0, w, h);
   ctx.drawImage(img, 0, 0, w, h);
   return canvas.toDataURL('image/jpeg', quality);
+}
+
+// Deterministic reference-data enrichment used when hosted AI vision is unavailable.
+// Only published USDA/openFDA values are added; unmatched fields stay empty/unclear.
+async function enrichWithReferences(type, parsed, extractedText, barcodeValue) {
+  let local = parsed;
+  let analysis = null;
+  let referenceNote = '';
+
+  if (type === 'food') {
+    const textQuery = String(local?.name || '').trim()
+      || String(extractedText || '').split('\n').map((l) => l.trim()).find((l) => l.length > 3 && l.length < 60 && !/^(ingredients?|nutrition|energy|calories|protein|carbohydrate|fat|brand|barcode)/i.test(l)) || '';
+    let ref = await lookupFoodReference({ query: textQuery, gtin: barcodeValue }).catch(() => null);
+    if (!ref?.found && barcodeValue) {
+      ref = await lookupFoodReference({ query: '', gtin: barcodeValue }).catch(() => null);
+    }
+    if (ref?.found) {
+      const existing = local?.nutrition || {};
+      const mergedNutrition = Object.fromEntries(
+        Object.entries(ref.nutrition).map(([k, v]) => [k, existing[k] || v]),
+      );
+      const labelHasNutrition = Object.values(local?.nutrition || {}).some(Boolean);
+      const nutritionSourceText = labelHasNutrition
+        ? `Printed label / visible package information (unreadable values cross-checked with ${ref.source})`
+        : ref.source;
+      const matchedLabel = local?.name || ref.description;
+      local = {
+        ...(local || {}),
+        name: matchedLabel,
+        brand: local?.brand || ref.brand || '',
+        foodCategory: local?.foodCategory || ref.category || '',
+        ingredients: local?.ingredients || ref.ingredients || '',
+        nutrition: mergedNutrition,
+        nutritionBasis: local?.nutritionBasis || ref.basis,
+        referenceSource: ref.source,
+        isUnclear: false,
+      };
+      referenceNote = `Nutrition reference: ${ref.source} for "${ref.description}". Printed label values take priority when visible.`;
+      const num = (value) => Number.parseFloat(String(value || '')) || 0;
+      const higherIntake = num(mergedNutrition.sugar) >= 15
+        || num(mergedNutrition.sodium) >= 400
+        || num(mergedNutrition.saturatedFat) >= 5;
+      const mealNote = higherIntake
+        ? 'Check the printed serving size and keep the portion modest; this reference value is per 100 g.'
+        : 'May be included as part of a balanced meal when the portion fits your daily intake.';
+      analysis = {
+        summary: referenceNote,
+        nutritionSource: nutritionSourceText,
+        nutritionBasis: local.nutritionBasis,
+        nutrition: mergedNutrition,
+        productName: matchedLabel,
+        brandName: local.brand,
+        foodCategory: local.foodCategory,
+        ingredients: local.ingredients,
+        howToUseHealthy: [
+          'Compare this nutrition reference with the printed label on your actual pack before deciding how it fits your meals.',
+          'Balance the meal with vegetables, protein and whole grains as appropriate for your needs.',
+        ],
+        mealUse: {
+          breakfast: mealNote,
+          lunch: mealNote,
+          dinner: mealNote,
+          eveningSnack: higherIntake
+            ? 'Prefer a small portion and check added sugar/salt on the pack; choose water or an unsweetened drink.'
+            : 'A modest portion can fit as a snack alongside water or an unsweetened drink.',
+        },
+        servingGuidance: 'Use the serving size printed on your pack; the reference values shown here are per 100 g unless the label states otherwise.',
+        frequency: higherIntake
+          ? 'Moderate or occasional use if you are limiting sugar, sodium or saturated fat; compare with lower-sugar/lower-salt options.'
+          : 'Can be part of regular balanced meals in a varied diet.',
+        limitations: [
+          `Reference values come from ${ref.source} and may differ from your exact product or preparation; printed label values take priority.`,
+          'No medical diagnosis, allergy assurance or personalised dose is provided.',
+        ],
+        healthierAlternatives: local.healthierAlternatives?.length
+          ? local.healthierAlternatives
+          : (higherIntake
+            ? ['Compare similar products for less added sugar, sodium or saturated fat on the label.', 'Choose whole, minimally processed foods for everyday meals.']
+            : ['Include a variety of whole, minimally processed foods across the week.']),
+      };
+    }
+  }
+
+  if (type === 'medicine' && (local?.name || local?.generic || local?.activeIngredients?.length)) {
+    const ref = await lookupDrugReference({
+      name: local.name,
+      generic: local.generic,
+      activeIngredients: local.activeIngredients,
+    }).catch(() => null);
+    if (ref?.found) {
+      referenceNote = `Drug reference: ${ref.source}. Verify your exact product, strength and suitability with a pharmacist or doctor; no dosage is provided.`;
+      analysis = {
+        summary: referenceNote,
+        brandName: local.name || '',
+        genericName: local.generic || ref.genericName,
+        activeIngredients: local.activeIngredients?.length ? local.activeIngredients : ref.activeIngredients,
+        medicineCategory: local.medicineCategory || local.form || '',
+        form: local.form,
+        strength: local.strength,
+        whatItIs: [local.whatItIs, ref.purpose, `Published reference: ${ref.source} for a label containing ${ref.genericName || ref.activeIngredients.join(', ') || 'the same active ingredient'}.`].filter(Boolean).join(' '),
+        usedFor: ref.usedFor ? [ref.usedFor] : (local.purpose ? [local.purpose] : []),
+        howItWorks: '',
+        mainPurpose: '',
+        children: { suitability: ref.children || 'Check the printed package insert and ask a pediatrician; children are not small adults.', precautions: [], ageRestrictions: '', supervisionNote: '' },
+        adults: { suitability: ref.adults ? 'Follow the published label indications; consult a doctor/pharmacist for your situation.' : 'Verify with a pharmacist.', precautions: [], ageRestrictions: '', supervisionNote: '' },
+        elderly: { suitability: ref.elderly || 'Older adults may have kidney/liver changes and more interactions; consult a doctor before use.', precautions: [], kidneyLiverNote: '', interactionNote: '' },
+        commonSideEffects: ref.commonSideEffects ? [ref.commonSideEffects] : [],
+        seriousWarnings: ref.seriousWarnings ? [ref.seriousWarnings] : [],
+        allergyWarnings: ref.allergyWarnings ? [ref.allergyWarnings] : [],
+        interactions: ref.interactions ? [ref.interactions] : [],
+        avoidOrCaution: [],
+        howToUseSafely: ['Follow the prescribed dose and duration; do not start, stop or change medicines without a healthcare professional.'],
+        storage: local.storage || ref.storage,
+        expiryDate: local.expiry,
+        manufactureDate: local.mfg,
+        prescriptionStatus: local.schedule,
+        unclear: [],
+        disclaimer: referenceNote,
+      };
+    }
+  }
+
+  return { parsed: local, analysis, referenceNote };
 }
 
 function AiStatus({ status, t }) {
@@ -163,6 +289,7 @@ function FoodResult({ result, t, ai }) {
     ['Cholesterol', localNutrition.cholesterol],
   ].filter(([, value]) => value);
   const basis = r.nutritionBasis || ai?.nutritionBasis || '';
+  const nutritionSource = ai?.nutritionSource || (rows.length ? t('scanner.nutritionSourceLabel') : '');
   const brand = r.brand || ai?.brandName || '';
   const productName = ai?.productName || r.name || '';
   const category = ai?.foodCategory || r.foodCategory || '';
@@ -175,16 +302,25 @@ function FoodResult({ result, t, ai }) {
   const storage = r.storage || ai?.storage || '';
   const whatGoodFor = [...new Set([...(ai?.whatGoodFor?.length ? ai.whatGoodFor : (r.whatGoodFor || []))])];
   const healthBenefits = [...new Set([...(ai?.healthBenefits?.length ? ai.healthBenefits : (r.healthBenefits || []))])];
+  const nutrientSupport = ai?.nutrientSupport || [];
+  const limitations = ai?.limitations || [];
   const howToUse = ai?.howToUseHealthy || [];
+  const mealUse = ai?.mealUse || {};
   const combinations = ai?.healthyCombinations || [];
+  const servingGuidance = ai?.servingGuidance || '';
+  const frequency = ai?.frequency || '';
   const precautions = [...new Set([...(r.precautions || []), ...(ai?.precautions || [])])];
   const sf = ai?.suitableFor || {};
   const suitabilityRows = [
-    [t('scanner.suitableChildren'), sf.children], [t('scanner.suitableAdults'), sf.adults],
-    [t('scanner.suitableElderly'), sf.elderly], [t('scanner.suitableWeight'), sf.weightManagement],
-    [t('scanner.suitableProtein'), sf.proteinNeeds], [t('scanner.suitableIron'), sf.ironNeeds],
+    [t('scanner.suitableChildren'), sf.children],
+    [t('scanner.suitableAdults'), sf.adults],
+    [t('scanner.suitableElderly'), sf.elderly],
+    [t('scanner.suitableFitness'), sf.fitness || sf.weightManagement],
+    [t('scanner.suitableWeight'), sf.weightManagement],
+    [t('scanner.suitableProtein'), sf.proteinNeeds],
+    [t('scanner.suitableIron'), sf.ironNeeds],
     [t('scanner.suitableFibre'), sf.fibreNeeds],
-  ].filter(([, v]) => v);
+  ].filter(([, v], i, arr) => v && arr.findIndex(([k]) => k === arr[i][0]) === i);
   const finalSummary = ai?.finalSummary || ai?.summary || '';
   const unclear = (ai?.unclear?.length > 0) || r.isUnclear || (!productName && !ingredients && rows.length === 0);
 
@@ -203,6 +339,7 @@ function FoodResult({ result, t, ai }) {
       {ingredients && <TextBlock title={`3. ${t('scanner.ingredients')}`} text={ingredients} />}
       <div>
         <p className="font-extrabold text-ink-900">4. {t('scanner.nutrition')}{basis ? ` — ${t('scanner.nutritionBasis')}: ${basis}` : ''}</p>
+        {nutritionSource && <p className="mt-1 text-xs text-slate-500">{t('scanner.nutritionSource')}: {nutritionSource}</p>}
         {rows.length > 0 ? (
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
             {rows.map(([label, value]) => (
@@ -214,9 +351,25 @@ function FoodResult({ result, t, ai }) {
           </div>
         ) : <p className="mt-1 text-slate-500">{t('scanner.notVisible')}</p>}
       </div>
-      {whatGoodFor.length > 0 && <ListBlock title={`5. ${t('scanner.whatGoodFor')}`} items={whatGoodFor} tone="green" />}
-      {healthBenefits.length > 0 && <ListBlock title={`6. ${t('scanner.healthBenefits')}`} items={healthBenefits} tone="green" />}
-      {howToUse.length > 0 && <ListBlock title={`7. ${t('scanner.howToUseHealthy')}`} items={howToUse} />}
+      {(whatGoodFor.length > 0 || nutrientSupport.length > 0) && <ListBlock title={`5. ${t('scanner.whatGoodFor')}`} items={[...new Set([...whatGoodFor, ...nutrientSupport])]} tone="green" />}
+      {(healthBenefits.length > 0 || limitations.length > 0) && (
+        <div className="space-y-2">
+          {healthBenefits.length > 0 && <ListBlock title={`6. ${t('scanner.healthBenefits')}`} items={healthBenefits} tone="green" />}
+          {limitations.length > 0 && <ListBlock title={t('scanner.limitations')} items={limitations} tone="amber" />}
+        </div>
+      )}
+      {(howToUse.length > 0 || mealUse.breakfast || mealUse.lunch || mealUse.dinner || servingGuidance || frequency) && (
+        <div className="rounded-2xl bg-slate-50 p-4 space-y-2">
+          <p className="font-extrabold text-ink-900">7. {t('scanner.howToUseHealthy')}</p>
+          {howToUse.length > 0 && <ul className="list-disc ps-5 space-y-1">{howToUse.map((x, i) => <li key={i}>{x}</li>)}</ul>}
+          {mealUse.breakfast && <p><span className="font-semibold">{t('scanner.breakfastUse')}:</span> {mealUse.breakfast}</p>}
+          {mealUse.lunch && <p><span className="font-semibold">{t('scanner.lunchUse')}:</span> {mealUse.lunch}</p>}
+          {mealUse.dinner && <p><span className="font-semibold">{t('scanner.dinnerUse')}:</span> {mealUse.dinner}</p>}
+          {mealUse.eveningSnack && <p><span className="font-semibold">{t('scanner.eveningSnackUse')}:</span> {mealUse.eveningSnack}</p>}
+          {servingGuidance && <p><span className="font-semibold">{t('scanner.servingGuidance')}:</span> {servingGuidance}</p>}
+          {frequency && <p><span className="font-semibold">{t('scanner.frequency')}:</span> {frequency}</p>}
+        </div>
+      )}
       {combinations.length > 0 && <ListBlock title={`8. ${t('scanner.healthyCombinations')}`} items={combinations} />}
       {suitabilityRows.length > 0 && (
         <div className="rounded-2xl bg-slate-50 p-4">
@@ -496,6 +649,7 @@ export default function ScannerPage() {
   const [parsed, setParsed] = useState(null);
   const [aiAnalysis, setAiAnalysis] = useState(null);
   const [aiStatus, setAiStatus] = useState('idle');
+  const [referenceNote, setReferenceNote] = useState('');
   const [aiConsent, setAiConsent] = useState(false);
   const [showText, setShowText] = useState(false);
   const [barcode, setBarcode] = useState('');
@@ -509,8 +663,10 @@ export default function ScannerPage() {
     food: { title: t('scanner.foodTitle'), text: t('scanner.foodText'), image: IMAGES.packet },
     medicine: { title: t('scanner.medicineTitle'), text: t('scanner.medicineText'), image: IMAGES.medicine },
     xray: { title: t('scanner.xrayTitle'), text: t('scanner.xrayText'), image: IMAGES.xray },
-    report: { title: t('scanner.reportTitle'), text: t('scanner.reportText'), image: IMAGES.lab },
+    blood: { title: t('scanner.bloodTitle'), text: t('scanner.bloodText'), image: IMAGES.lab },
+    urine: { title: t('scanner.urineTitle'), text: t('scanner.urineText'), image: IMAGES.lab },
     other: { title: t('scanner.otherTitle'), text: t('scanner.otherText'), image: IMAGES.lab },
+    report: { title: t('scanner.reportTitle'), text: t('scanner.reportText'), image: IMAGES.lab }, // legacy
   }), [t]);
 
   function resetScan(nextType = active) {
@@ -523,6 +679,7 @@ export default function ScannerPage() {
     setParsed(null);
     setAiAnalysis(null);
     setAiStatus('idle');
+    setReferenceNote('');
     setShowText(false);
     setBarcode('');
     setXrayTypeChoice('');
@@ -540,6 +697,7 @@ export default function ScannerPage() {
     setParsed(null);
     setAiAnalysis(null);
     setAiStatus('idle');
+    setReferenceNote('');
     setPreviewUrl(selected.type.startsWith('image/') ? URL.createObjectURL(selected) : '');
   }
 
@@ -547,8 +705,12 @@ export default function ScannerPage() {
     if (type === 'food') return parseFoodText(value);
     if (type === 'medicine') return parseMedicineText(value);
     if (type === 'xray') return parseXrayText(value);
-    if (type === 'report') return analyzeReportText(value, profile || {});
-    if (type === 'other') return { raw: String(value || ''), lines: String(value || '').split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 40) };
+    if (type === 'blood' || type === 'urine' || type === 'report') return analyzeReportText(value, profile || {}, type);
+    if (type === 'other') {
+      const report = analyzeReportText(value, profile || {}, 'other');
+      const lines = String(value || '').split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 40);
+      return { ...report, raw: String(value || ''), lines };
+    }
     return null;
   }
 
@@ -558,7 +720,18 @@ export default function ScannerPage() {
     setOcrProgress(0);
     setAiAnalysis(null);
     setAiStatus('idle');
+    setReferenceNote('');
     try {
+      // Detect printed barcodes from the actual image when supported by the browser.
+      let detectedBarcodes = [];
+      try {
+        detectedBarcodes = await detectBarcodes(file);
+      } catch (error) {
+        console.warn('[NUTRICARE] barcode detection skipped', error);
+      }
+      const detectedBarcode = detectedBarcodes[0] || String(barcode || '').replace(/\D/g, '');
+      if (detectedBarcode) setBarcode(detectedBarcode);
+
       // For X-rays, OCR only reads printed film markers or a written radiology report;
       // it is never used to interpret the X-ray image itself.
       let extracted = '';
@@ -570,8 +743,12 @@ export default function ScannerPage() {
       }
       setText(extracted);
       const localParsed = parseForType(active, extracted);
-      setParsed(localParsed);
+      const enriched = await enrichWithReferences(active, localParsed, extracted, detectedBarcode);
+      setParsed(enriched.parsed);
+      if (enriched.analysis) setAiAnalysis(enriched.analysis);
+      setReferenceNote(enriched.referenceNote);
       setScannedAt(new Date().toISOString());
+      if (!String(extracted || '').trim() && !detectedBarcode && active !== 'xray') setShowText(true);
 
       // Optional secure AI analysis (consent + Firebase-auth required). Local parsing remains the fallback.
       if (aiConsent) {
@@ -588,7 +765,7 @@ export default function ScannerPage() {
               extractedText: extracted,
               imageDataUrl,
               profile: {
-                barcode: barcode || undefined,
+                barcode: detectedBarcode || undefined,
                 age: profile?.age,
                 gender: profile?.gender,
                 allergies: profile?.allergies,
@@ -602,8 +779,13 @@ export default function ScannerPage() {
               setAiAnalysis(ai.analysis);
               setAiStatus('ok');
             } else {
-              setAiStatus(active === 'xray' ? 'xrayUnavailable' :
-                ai.reason === 'auth_required' || ai.reason === 'invalid_auth' ? 'auth' : 'fallback');
+              if (ai.reason === 'not_configured' || ai.reason === 'auth_not_configured' || ai.reason === 'network_error' || ai.reason === 'server_error' || ai.reason === 'invalid_ai_response') {
+                setAiStatus(active === 'xray' ? 'xrayUnavailable' : 'unavailable');
+              } else if (ai.reason === 'auth_required' || ai.reason === 'invalid_auth') {
+                setAiStatus('auth');
+              } else {
+                setAiStatus(active === 'xray' ? 'xrayUnavailable' : 'fallback');
+              }
             }
           } catch (error) {
             console.warn('[NUTRICARE] AI scan analysis unavailable', error);
@@ -624,15 +806,19 @@ export default function ScannerPage() {
     setParsed(parseForType(active, sample));
     setAiAnalysis(null);
     setAiStatus('idle');
+    setReferenceNote('');
     setScannedAt(new Date().toISOString());
     notify(t('scanner.demoSampleLoaded'));
   }
 
-  function reanalyzeEditedText() {
+  async function reanalyzeEditedText() {
     const value = String(text || '').trim();
     if (!value) return notify(t('validation.fileRequired'), 'error');
-    setParsed(parseForType(active, value));
-    setAiAnalysis(null);
+    const localParsed = parseForType(active, value);
+    const enriched = await enrichWithReferences(active, localParsed, value, barcode);
+    setParsed(enriched.parsed);
+    setAiAnalysis(enriched.analysis);
+    setReferenceNote(enriched.referenceNote);
     setAiStatus('idle');
     setScannedAt(new Date().toISOString());
     notify(t('scanner.reviewNote'));
@@ -719,7 +905,9 @@ export default function ScannerPage() {
         if (pick(['food', 'grocery', 'packet', 'label', 'nutrition'])) { resetScan('food'); assistant.say(t('scanner.foodTitle')); return true; }
         if (pick(['medicine', 'tablet', 'capsule', 'syrup', 'ointment', 'cream', 'spray', 'drop'])) { resetScan('medicine'); assistant.say(t('scanner.medicineTitle')); return true; }
         if (pick(['xray', 'x-ray', 'radiology'])) { resetScan('xray'); assistant.say(t('scanner.xrayTitle')); return true; }
-        if (pick(['report', 'blood test', 'urine test', 'lab', 'cbc'])) { resetScan('report'); assistant.say(t('scanner.reportTitle')); return true; }
+        if (pick(['blood test', 'blood report', 'cbc', 'hemoglobin', 'haemoglobin', 'lipid', 'thyroid'])) { resetScan('blood'); assistant.say(t('scanner.bloodTitle')); return true; }
+        if (pick(['urine test', 'urine report', 'urinalysis', 'urine'])) { resetScan('urine'); assistant.say(t('scanner.urineTitle')); return true; }
+        if (pick(['other medical', 'medical test', 'lab report', 'report'])) { resetScan('other'); assistant.say(t('scanner.otherTitle')); return true; }
         if (intent?.type === 'repeat') { assistant.say([t('assistant.explainScanner'), t('assistant.scannerAskType')].join(' ')); return true; }
         return false;
       },
@@ -733,7 +921,7 @@ export default function ScannerPage() {
     <div className="space-y-8">
       <SectionHeading title={t('scanner.title')} subtitle={t('scanner.subtitle')} />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         {SCANNER_TYPES.map((item) => (
           <button key={item.id} type="button" onClick={() => resetScan(item.id)} className={`card card-hover overflow-hidden text-start ${active === item.id ? 'ring-4 ring-brand-200 border-brand-400' : ''}`}>
             <SmartImage src={IMAGES[item.imageKey]} fallback={IMAGES[item.fallbackKey]} alt={t(`scanner.${item.id}Title`)} className="h-32" />
@@ -796,6 +984,12 @@ export default function ScannerPage() {
             {ocrProgress > 0 && ocrProgress < 100 && <ProgressBar value={ocrProgress} label={active === 'xray' ? t('scanner.xrayReadingMarkers') : t('scanner.scanning')} />}
             {progress > 0 && progress < 100 && <ProgressBar value={progress} label={t('scanner.uploadProgress')} />}
             <AiStatus status={aiStatus} t={t} />
+            {!busy && referenceNote && (
+              <Alert type="info" className="mt-3 text-xs">
+                <p className="font-semibold">{t('scanner.referenceUsed')}</p>
+                <p className="mt-1">{referenceNote}</p>
+              </Alert>
+            )}
 
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={scan} disabled={busy || !file} className="btn-primary"><ScanLine size={16} /> {active === 'xray' ? t('scanner.xrayAnalyzeButton') : t('scanner.scanButton')}</button>
@@ -806,7 +1000,7 @@ export default function ScannerPage() {
 
             {active === 'xray' && <Alert type="warning"><strong>{t('scanner.radiologistNote')}</strong><p className="mt-1">{t('scanner.xrayDisclaimer')}</p></Alert>}
             {active === 'medicine' && <Alert type="warning"><p className="font-bold">{t('scanner.medicineSafety')}</p><p className="mt-1 text-sm">{t('scanner.medicineDisclaimer')}</p></Alert>}
-            {active === 'report' && <Alert type="warning">{t('scanner.reviewNote')}</Alert>}
+            {(active === 'report' || active === 'blood' || active === 'urine' || active === 'other') && <Alert type="warning">{t('scanner.reviewNote')}</Alert>}
             {active === 'food' && <Alert type="info" className="text-xs">{t('scanner.foodDisclaimer')}</Alert>}
             <Alert type="info" className="text-xs">{t('scanner.privacyNote')}</Alert>
           </div>
@@ -815,12 +1009,23 @@ export default function ScannerPage() {
         <CardShell title={t('scanner.extractedTitle')} subtitle={t('scanner.reviewNote')}>
           {scannedAt && <p className="mb-3 text-xs font-semibold text-slate-500">{t('history.dateLabel')}: {formatDate(scannedAt, language)}</p>}
           {busy && <Spinner label={aiStatus === 'loading' ? t('scanner.aiLoading') : t('scanner.scanning')} />}
-          {!busy && !text && !parsed && <p className="text-sm text-slate-500">{t('scanner.notFound')}</p>}
+          {!busy && !text && !parsed && !aiAnalysis && (
+            <div className="space-y-2 text-sm text-slate-500">
+              <p>{t('scanner.notFound')}</p>
+              <p className="text-xs">{t('scanner.manualEntryNote')}</p>
+            </div>
+          )}
+          {!busy && file && !String(text || '').trim() && active !== 'xray' && (
+            <Alert type="warning" className="mt-3">
+              <p className="font-semibold">{t('scanner.noReadableText')}</p>
+              <p className="mt-1 text-xs">{t('scanner.noReadableTextHint')}</p>
+            </Alert>
+          )}
           {!busy && (text || parsed) && (
             <div className="mb-4 flex flex-wrap gap-2">
               <button type="button" className="btn-secondary px-4 py-2 text-xs" onClick={() => {
                 const parts = [activeInfo.title];
-                if (active === 'report' && parsed?.rows) {
+                if ((active === 'report' || active === 'blood' || active === 'urine' || (active === 'other' && parsed?.rows?.length)) && parsed?.rows) {
                   const abnormal = parsed.rows.filter((r) => ['low','high','critical'].includes(r.status));
                   parts.push(`${t('scanner.totalTests')}: ${parsed.rows.length}. ${t('scanner.abnormalCount')}: ${abnormal.length}.`);
                   abnormal.slice(0, 5).forEach((r) => parts.push(`${r.test}: ${t('scanner.' + r.status)}. ${r.advice || ''}`));
@@ -855,8 +1060,8 @@ export default function ScannerPage() {
           {active === 'food' && (parsed || aiAnalysis) && <FoodResult result={parsed} t={t} ai={aiAnalysis} />}
           {active === 'medicine' && (parsed || aiAnalysis) && <MedicineResult result={parsed} t={t} ai={aiAnalysis} />}
           {active === 'xray' && (parsed || text || aiAnalysis) && <XrayResult parsed={parsed} t={t} ai={aiAnalysis} hasImage={Boolean(file?.type?.startsWith('image/'))} />}
-          {active === 'report' && (parsed || aiAnalysis) && <ReportResult parsed={parsed} t={t} ai={aiAnalysis} />}
-          {active === 'other' && (parsed || text || aiAnalysis) && <OtherResult parsed={parsed} t={t} ai={aiAnalysis} />}
+          {(active === 'blood' || active === 'urine' || active === 'report' || (active === 'other' && (parsed?.rows?.length > 0 || aiAnalysis?.parameters?.length > 0))) && <ReportResult parsed={parsed} t={t} ai={aiAnalysis} />}
+          {active === 'other' && !(parsed?.rows?.length > 0 || aiAnalysis?.parameters?.length > 0) && (parsed || text || aiAnalysis) && <OtherResult parsed={parsed} t={t} ai={aiAnalysis} />}
 
           {(text || parsed) && (
             <div className="mt-4 rounded-2xl border border-brand-100 bg-white p-4">

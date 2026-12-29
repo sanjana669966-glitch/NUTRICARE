@@ -62,7 +62,8 @@ export const SCANNER_TYPES = [
   { id: 'food', imageKey: 'packet', fallbackKey: 'scanFallback' },
   { id: 'medicine', imageKey: 'medicine', fallbackKey: 'scanFallback' },
   { id: 'xray', imageKey: 'xray', fallbackKey: 'scanFallback' },
-  { id: 'report', imageKey: 'lab', fallbackKey: 'scanFallback' },
+  { id: 'blood', imageKey: 'lab', fallbackKey: 'scanFallback' },
+  { id: 'urine', imageKey: 'lab', fallbackKey: 'scanFallback' },
   { id: 'other', imageKey: 'lab', fallbackKey: 'scanFallback' },
 ];
 

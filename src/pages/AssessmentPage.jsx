@@ -54,7 +54,7 @@ export default function AssessmentPage() {
       setError(t('assessment.validation'));
       return;
     }
-    navigate('/suggestions');
+    navigate('/fitness');
   }
 
   const questionText = t(`sector.${id}.questions.${currentKey}`);

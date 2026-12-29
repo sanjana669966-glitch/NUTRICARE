@@ -19,6 +19,7 @@ export default function Footer() {
           <ul className="grid gap-2 text-sm text-slate-600">
             <li><Link className="inline-flex min-h-10 items-center break-words hover:text-brand-700" to="/dashboard">{t('nav.dashboard')}</Link></li>
             <li><Link className="inline-flex min-h-10 items-center break-words hover:text-brand-700" to="/scanner">{t('nav.scanner')}</Link></li>
+            <li><Link className="inline-flex min-h-10 items-center break-words hover:text-brand-700" to="/fitness">{t('nav.fitness')}</Link></li>
             <li><Link className="inline-flex min-h-10 items-center break-words hover:text-brand-700" to="/sectors">{t('nav.sectors')}</Link></li>
             <li><Link className="inline-flex min-h-10 items-center break-words hover:text-brand-700" to="/history">{t('nav.history')}</Link></li>
           </ul>

@@ -27,7 +27,10 @@
     "signedInAs": "ಇವರಾಗಿ ಪ್ರವೇಶಿಸಲಾಗಿದೆ",
     "language": "ಭಾಷೆ",
     "progress": "ನಿಮ್ಮ ಪ್ರಗತಿ",
-    "guest": "ಅತಿಥಿ"
+    "guest": "ಅತಿಥಿ",
+    "fitness": "ದೈಹಿಕ ಆರೋಗ್ಯ ಮತ್ತು ಫಿಟ್‌ನೆಸ್",
+    "registration": "ನೋಂದಣಿ",
+    "healthHistory": "ಆರೋಗ್ಯ ಇತಿಹಾಸ"
   },
   "common": {
     "back": "ಹಿಂದೆ",
@@ -334,8 +337,8 @@
     "aiUnavailable": "ಸರ್ವರ್‌ನಲ್ಲಿ AI ಸೇವೆ ಸಂರಚಿಸಲಾಗಿಲ್ಲ. ಸ್ಥಳೀಯ OCR/ನಿಯಮ ಆಧಾರಿತ ಫಲಿತಾಂಶಗಳನ್ನು ತೋರಿಸಲಾಗುತ್ತಿದೆ.",
     "aiConsentNeeded": "ಸಮ್ಮತಿ ನೀಡದ ಕಾರಣ AI ವಿಶ್ಲೇಷಣೆ ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ. ಸ್ಥಳೀಯ ಸ್ಕ್ಯಾನ್ ಫಲಿತಾಂಶಗಳನ್ನು ತೋರಿಸಲಾಗುತ್ತಿದೆ.",
     "aiAuthNeeded": "ಸುರಕ್ಷಿತ AI ವಿಶ್ಲೇಷಣೆಗೆ ನಿಜವಾದ Firebase ಖಾತೆಯಿಂದ ಸೈನ್ ಇನ್ ಮಾಡಿ. ಸ್ಥಳೀಯ ಸ್ಕ್ಯಾನ್ ಫಲಿತಾಂಶಗಳನ್ನು ತೋರಿಸಲಾಗುತ್ತಿದೆ.",
-    "otherTitle": "ಇತರ ವೈದ್ಯಕೀಯ ದಾಖಲೆ",
-    "otherText": "ಯಾವುದೇ ಇತರ ವೈದ್ಯಕೀಯ ದಾಖಲೆಯನ್ನು ಸ್ಕ್ಯಾನ್ ಮಾಡಿ ಓದಬಹುದಾದ ವಿವರಗಳು ಮತ್ತು ಸರಳ ಆರೋಗ್ಯ ಮಾರ್ಗದರ್ಶನ ಪಡೆಯಿರಿ.",
+    "otherTitle": "ಇತರೆ ವೈದ್ಯಕೀಯ ಪರೀಕ್ಷಾ ವರದಿ",
+    "otherText": "ಇತರೆ ವೈದ್ಯಕೀಯ ಪರೀಕ್ಷಾ ವರದಿಗಳನ್ನು (ಥೈರಾಯ್ಡ್, ಲಿಪಿಡ್, ವಿಟಮಿನ್, ಲಿವರ್/ಕಿಡ್ನಿ ಇತ್ಯಾದಿ) ಅಪ್‌ಲೋಡ್ ಮಾಡಿ. ಗೋಚರ ಫಲಿತಾಂಶಗಳನ್ನು NUTRICARE ಸರಳವಾಗಿ ವಿವರಿಸುತ್ತದೆ.",
     "whatScanned": "ನೀವು ಏನು ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ್ದೀರಿ?",
     "scanInfo": "ಸ್ಕ್ಯಾನ್ ಮಾಹಿತಿ",
     "understandingResults": "ಫಲಿತಾಂಶಗಳ ಅರ್ಥ",
@@ -450,7 +453,21 @@
     "xrayNextSteps": "ಸಾಮಾನ್ಯ ಮುನ್ನೆಚ್ಚರಿಕೆಗಳು ಮತ್ತು ಮುಂದಿನ ಹಂತಗಳು",
     "normalFindings": "ಸಾಮಾನ್ಯ ಫಲಿತಾಂಶಗಳು",
     "abnormalFindings": "ಅಸಾಮಾನ್ಯ ಫಲಿತಾಂಶಗಳು ಮತ್ತು ಮುನ್ನೆಚ್ಚರಿಕೆಗಳು",
-    "reportFollowUp": "ನಿಮ್ಮ ಪ್ರಯೋಗಾಲಯದ ಉಲ್ಲೇಖ ವ್ಯಾಪ್ತಿಯೊಂದಿಗೆ ಹೋಲಿಸಿ, ಫಲಿತಾಂಶ ವ್ಯಾಪ್ತಿಯ ಹೊರಗಿದ್ದರೆ ವೈದ್ಯರನ್ನು ಸಂಪರ್ಕಿಸಿ ಮತ್ತು ತಾವಾಗಿಯೇ ಔಷಧ ಪ್ರಾರಂಭಿಸುವುದು ಅಥವಾ ನಿಲ್ಲಿಸುವುದು ಮಾಡಬೇಡಿ."
+    "reportFollowUp": "ನಿಮ್ಮ ಪ್ರಯೋಗಾಲಯದ ಉಲ್ಲೇಖ ವ್ಯಾಪ್ತಿಯೊಂದಿಗೆ ಹೋಲಿಸಿ, ಫಲಿತಾಂಶ ವ್ಯಾಪ್ತಿಯ ಹೊರಗಿದ್ದರೆ ವೈದ್ಯರನ್ನು ಸಂಪರ್ಕಿಸಿ ಮತ್ತು ತಾವಾಗಿಯೇ ಔಷಧ ಪ್ರಾರಂಭಿಸುವುದು ಅಥವಾ ನಿಲ್ಲಿಸುವುದು ಮಾಡಬೇಡಿ.",
+    "bloodTitle": "ರಕ್ತ ಪರೀಕ್ಷಾ ವರದಿ",
+    "bloodText": "ರಕ್ತ ಪರೀಕ್ಷಾ ವರದಿಯನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ. ಗೋಚರ ಮೌಲ್ಯಗಳು, ಉಲ್ಲೇಖ ಶ್ರೇಣಿಗಳು, ಅವುಗಳ ಅರ್ಥ ಮತ್ತು ವೈದ್ಯರನ್ನು ಯಾವಾಗ ಸಂಪರ್ಕಿಸಬೇಕು ಎಂದು NUTRICARE ವಿವರಿಸುತ್ತದೆ.",
+    "urineTitle": "ಮೂತ್ರ ಪರೀಕ್ಷಾ ವರದಿ",
+    "urineText": "ಮೂತ್ರ ಪರೀಕ್ಷಾ ವರದಿಯನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ. pH, ಪ್ರೋಟೀನ್, ಸಕ್ಕರೆ, ಪಸ್ ಸೆಲ್ಸ್, RBCಗಳು ಮುಂತಾದ ಗೋಚರ ಫಲಿತಾಂಶಗಳನ್ನು NUTRICARE ಸುರಕ್ಷಿತವಾಗಿ ವಿವರಿಸುತ್ತದೆ.",
+    "referenceUsed": "ಪರಿಶೀಲಿಸಿದ ಉಲ್ಲೇಖ ಡೇಟಾವನ್ನು ಬಳಸಲಾಗಿದೆ",
+    "nutritionSource": "ಪೋಷಕಾಂಶ ಮೂಲ",
+    "nutritionSourceLabel": "ಮುದ್ರಿತ ಲೇಬಲ್ / ಗೋಚರ ಪ್ಯಾಕೇಜ್ ಮಾಹಿತಿ",
+    "limitations": "ಮಿತಿಗಳು",
+    "eveningSnackUse": "ಸಂಜೆ ತಿಂಡಿ",
+    "breakfastUse": "ಬೆಳಗಿನ ಉಪಾಹಾರ",
+    "lunchUse": "ಮಧ್ಯಾಹ್ನದ ಊಟ",
+    "dinnerUse": "ರಾತ್ರಿಯ ಊಟ",
+    "servingGuidance": "ಸೇವನೆಯ ಮಾರ್ಗದರ್ಶನ",
+    "suitableFitness": "ಫಿಟ್‌ನೆಸ್ / ಸಕ್ರಿಯ ಜನರು"
   },
   "sectors": {
     "title": "ಆರೋಗ್ಯ ವಿಷಯವನ್ನು ಆಯ್ಕೆಮಾಡಿ",
@@ -721,7 +738,7 @@
     "noteIndividual": "ವಯಸ್ಸು, ಆರೋಗ್ಯ, ಚಟುವಟಿಕೆ, ಸಂಸ್ಕೃತಿ ಮತ್ತು ಔಷಧಗಳಿಂದ ವ್ಯಕ್ತಿಯ ಆಹಾರ ಅಗತ್ಯಗಳು ಬದಲಾಗುತ್ತವೆ. ಇವು ಕಟ್ಟುನಿಟ್ಟಾದ ನಿಯಮಗಳು ಅಥವಾ ಕ್ಯಾಲೋರಿ ಗುರಿಗಳಲ್ಲ.",
     "noteNoSupplements": "ಈ ಯೋಜನೆಯು ಪೂರಕಗಳು, ಔಷಧಗಳು ಅಥವಾ ನಿರ್ಬಂಧಿತ ಆಹಾರಗಳನ್ನು ಸೂಚಿಸುವುದಿಲ್ಲ. ದೊಡ್ಡ ಬದಲಾವಣೆಗಳನ್ನು ಮಾಡುವ ಮೊದಲು ಅರ್ಹ ತಜ್ಞರನ್ನು ಕೇಳಿ.",
     "nextDoctor": "ಮುಂದು: ವೈದ್ಯರ ಮಾರ್ಗದರ್ಶನ",
-    "backAssessment": "ಪ್ರಶ್ನೆಗಳಿಗೆ ಹಿಂದೆ ಹೋಗಿ",
+    "backFitness": "ದೈಹಿಕ ಆರೋಗ್ಯ ಮತ್ತು ಫಿಟ್‌ನೆಸ್‌ಗೆ ಹಿಂತಿರುಗಿ",
     "selectedLabel": "ನಿಮ್ಮ ಆಯ್ಕೆಗಳು",
     "noPrefs": "ಇನ್ನೂ ಯಾವುದೇ ಆಯ್ಕೆಯಿಲ್ಲ",
     "sampleNote": "ಸಾಮಾನ್ಯ ಮಾರ್ಗದರ್ಶನ — ವೈಯಕ್ತಿಕ ವೈದ್ಯಕೀಯ ಸಲಹೆಯಲ್ಲ.",
@@ -898,7 +915,9 @@
         "ml": "{{amount}} ಮಿ.ಲೀ.",
         "grams": "{{amount}} ಗ್ರಾಂ"
       }
-    }
+    },
+    "continueDashboard": "ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ಗೆ ಮುಂದುವರಿಸಿ",
+    "doctorLink": "ವೈದ್ಯರ ಮಾರ್ಗದರ್ಶನ (ಪ್ರತ್ಯೇಕ ವಿಭಾಗ)"
   },
   "doctor": {
     "title": "ವೈದ್ಯರು ಮತ್ತು ವೈದ್ಯಕೀಯ ಮಾರ್ಗದರ್ಶನ",
@@ -1019,7 +1038,7 @@
     "explainSectors": "ಈ ಪುಟದಲ್ಲಿ ಆರು ಆರೋಗ್ಯ ವಿಷಯಗಳಿವೆ. ನೀವು ಒಂದು ವಿಷಯವನ್ನು ಟ್ಯಾಪ್ ಮಾಡಬಹುದು ಅಥವಾ ಅದರ ಹೆಸರನ್ನು ಧ್ವನಿಯಲ್ಲಿ ಹೇಳಬಹುದು. ಮುಂದುವರಿಸಲು ಒಂದು ವಿಷಯವನ್ನು ಆಯ್ಕೆ ಮಾಡಿ.",
     "explainSectorInfo": "ಈ ಪುಟ ಆಯ್ಕೆ ಮಾಡಿದ ಆರೋಗ್ಯ ವಿಷಯವನ್ನು ವಿವರಿಸುತ್ತದೆ. ಮಾಹಿತಿಯನ್ನು ಓದಿ, ಸಿದ್ಧವಾದಾಗ ಪ್ರಶ್ನಾವಳಿಗೆ ಮುಂದುವರಿಯಿರಿ.",
     "explainAssessment": "ಇದು ಪ್ರಶ್ನಾವಳಿ ಪುಟ. ನಾನು ಪ್ರತಿಯೊಂದು ಪ್ರಶ್ನೆಯನ್ನು ಓದಿ ಹೇಳುತ್ತೇನೆ. ದಯವಿಟ್ಟು ಹೌದು, ಕೆಲವೊಮ್ಮೆ ಅಥವಾ ಇಲ್ಲ ಎಂದು ಉತ್ತರಿಸಿ. ಹೆಚ್ಚುವರಿ ಲಕ್ಷಣಗಳನ್ನು ಧ್ವನಿ ಅಥವಾ ಟೈಪ್ ಮೂಲಕ ಸೇರಿಸಬಹುದು.",
-    "explainSuggestions": "ಈ ಪುಟವು ನಿಮ್ಮ ವಿಷಯ, ವಯಸ್ಸು ಮತ್ತು ಆಹಾರ ಆದ್ಯತೆಗಳ ಆಧಾರದ ಮೇಲೆ ಸಾಮಾನ್ಯ ಆಹಾರ ಸಲಹೆಗಳನ್ನು ತೋರಿಸುತ್ತದೆ. ಪ್ರಮಾಣಗಳು ಮತ್ತು ಕ್ಯಾಲೋರಿಗಳು ಅಂದಾಜು ಮಾತ್ರ, ವೈದ್ಯಕೀಯ ಸೂಚನೆಗಳಲ್ಲ.",
+    "explainSuggestions": "ಹಂತ 7, ಆಹಾರ ಸಲಹೆಗಳು. ಈ ಪುಟವು ನಿಮ್ಮ ವಿಷಯ, ವಯಸ್ಸು ಮತ್ತು ಆಹಾರ ಆದ್ಯತೆಗಳ ಆಧಾರದ ಮೇಲೆ ಸಾಮಾನ್ಯ ಆಹಾರ ಸಲಹೆಗಳನ್ನು ತೋರಿಸುತ್ತದೆ. ಪ್ರಮಾಣಗಳು ಮತ್ತು ಕ್ಯಾಲೋರಿಗಳು ಅಂದಾಜು ಮಾತ್ರ, ವೈದ್ಯಕೀಯ ಸೂಚನೆಗಳಲ್ಲ.",
     "explainDoctor": "ಈ ಪುಟವು ಯಾವಾಗ ಅರ್ಹ ವೈದ್ಯರನ್ನು ಸಂಪರ್ಕಿಸಬೇಕು ಎಂದು ವಿವರಿಸುತ್ತದೆ. ಲಕ್ಷಣಗಳು ತೀವ್ರವಾಗಿದ್ದರೆ ತಕ್ಷಣ ವೈದ್ಯಕೀಯ ಸಹಾಯ ಪಡೆಯಿರಿ.",
     "explainReport": "ಇದು ನಿಮ್ಮ ವರದಿ ಪುಟ. ನೀವು ಉತ್ತರಗಳು ಮತ್ತು ಸಲಹೆಗಳನ್ನು ಪರಿಶೀಲಿಸಿ, ಉಳಿಸಬಹುದು ಅಥವಾ PDF ಡೌನ್‌ಲೋಡ್ ಮಾಡಬಹುದು.",
     "explainHistory": "ಇದು ನಿಮ್ಮ ಇತಿಹಾಸ ಪುಟ. ನೀವು ಉಳಿಸಿದ ವರದಿಗಳು ಮತ್ತು ಅಪ್‌ಲೋಡ್‌ಗಳನ್ನು ನೋಡಬಹುದು.",
@@ -1043,7 +1062,7 @@
     "assessmentIntro": "ನಾನು ಪ್ರಶ್ನೆಗಳನ್ನು ಒಂದೊಂದಾಗಿ ಓದುತ್ತೇನೆ. ದಯವಿಟ್ಟು ಹೌದು, ಕೆಲವೊಮ್ಮೆ ಅಥವಾ ಇಲ್ಲ ಎಂದು ಉತ್ತರಿಸಿ.",
     "assessmentAnswerRecorded": "ಉತ್ತರವನ್ನು {{value}} ಎಂದು ಉಳಿಸಲಾಗಿದೆ.",
     "assessmentAskExtra": "ಹೆಚ್ಚುವರಿ ಲಕ್ಷಣಗಳನ್ನು ಸೇರಿಸಲು ಬಯಸುವಿರಾ? ಈಗ ಹೇಳಿ ಅಥವಾ ಇಲ್ಲ ಎಂದು ಹೇಳಿ.",
-    "assessmentComplete": "ಧನ್ಯವಾದಗಳು. ಎಲ್ಲಾ ಪ್ರಶ್ನೆಗಳಿಗೆ ಉತ್ತರಿಸಲಾಗಿದೆ. ನೀವು ಸಲಹೆಗಳ ಪುಟಕ್ಕೆ ಮುಂದುವರಿಯಬಹುದು.",
+    "assessmentComplete": "ಧನ್ಯವಾದಗಳು. ಎಲ್ಲಾ ಪ್ರಶ್ನೆಗಳಿಗೆ ಉತ್ತರಿಸಲಾಗಿದೆ. ನೀವು ದೈಹಿಕ ಆರೋಗ್ಯ ಮತ್ತು ಫಿಟ್‌ನೆಸ್ (ಹಂತ 6) ಗೆ ಮುಂದುವರಿಯಬಹುದು.",
     "assessmentRepeat": "ಸರಿ. ಪ್ರಶ್ನೆಯನ್ನು ಮತ್ತೆ ಓದುತ್ತೇನೆ.",
     "assessmentNoQuestion": "ಈ ಪುಟದಲ್ಲಿ ಈಗ ಪ್ರಶ್ನಾವಳಿ ಪ್ರಶ್ನೆ ಇಲ್ಲ.",
     "commandGoNext": "ಮುಂದಿನ ಹಂತಕ್ಕೆ ಹೋಗುತ್ತಿದ್ದೇನೆ.",
@@ -1075,7 +1094,7 @@
     "howScanner": "ದಾಖಲೆ ಪ್ರಕಾರವನ್ನು ಆರಿಸಿ, ಫೋಟೋ ಅಥವಾ PDF ಅಪ್‌ಲೋಡ್ ಮಾಡಿ, ಪಠ್ಯ ಹೊರತೆಗೆತ ಒತ್ತಿ ಫಲಿತಾಂಶ ಪರಿಶೀಲಿಸಿ.",
     "howSectors": "ಆರು ಆರೋಗ್ಯ ವಿಷಯಗಳನ್ನು ಓದಿ, ಟ್ಯಾಪ್ ಮಾಡಿ ಅಥವಾ ಹೆಸರನ್ನು ಹೇಳಿ ಒಂದನ್ನು ಆಯ್ಕೆ ಮಾಡಿ.",
     "howAssessment": "ಪ್ರತಿ ಪ್ರಶ್ನೆಗೆ ಹೌದು/ಕೆಲವೊಮ್ಮೆ/ಇಲ್ಲ ಎಂದು ಉತ್ತರಿಸಿ. ಹೆಚ್ಚುವರಿ ಲಕ್ಷಣಗಳನ್ನೂ ಸೇರಿಸಬಹುದು.",
-    "howSuggestions": "ಆಹಾರ ಸಲಹೆ, ಪ್ರಮಾಣ, ಊಟದ ಸಮಯವನ್ನು ಪರಿಶೀಲಿಸಿ ವೈದ್ಯರ ಮಾರ್ಗದರ್ಶನಕ್ಕೆ ಮುಂದುವರಿಸಿ.",
+    "howSuggestions": "ಆಹಾರ ವಿಚಾರಗಳು, ಪ್ರಮಾಣಗಳು ಮತ್ತು ಊಟದ ಸಮಯಗಳನ್ನು ಪರಿಶೀಲಿಸಿ, ನಂತರ ನಿಮ್ಮ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ಗೆ (ಹಂತ 8) ಮುಂದುವರಿಸಿ.",
     "howDoctor": "ಆಯ್ಕೆ ಮಾಡಿದ ವಿಷಯದ ವೈದ್ಯಕೀಯ ಮಾರ್ಗದರ್ಶನವನ್ನು ಓದಿ, ವರದಿಗೆ ಮುಂದುವರಿಯಲು ಅಥವಾ ಹಿಂದೆ ಹೋಗಲು ಬಟನ್‌ಗಳನ್ನು ಬಳಸಿ.",
     "howReport": "ನಿಮ್ಮ ವರದಿಯನ್ನು ಪರಿಶೀಲಿಸಿ, ನಂತರ ಉಳಿಸಿ ಅಥವಾ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ. ಉತ್ತರಗಳನ್ನು ಬದಲಾಯಿಸಲು ಹಿಂದೆ ಹೋಗಬಹುದು.",
     "howHistory": "ಉಳಿಸಿದ ದಾಖಲೆ ತೆರೆದು ಉತ್ತರಗಳು ಮತ್ತು ಸಲಹೆಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.",
@@ -1096,11 +1115,528 @@
     "loginAsk": "ನೀವು ಲಾಗಿನ್ ಮಾಡಲು, ಖಾತೆ ರಚಿಸಲು ಅಥವಾ ಡೆಮೋ ಮೋಡ್ ಬಳಸಲು ಬಯಸುತ್ತೀರಾ? ಲಾಗಿನ್, ಖಾತೆ ರಚಿಸಿ ಅಥವಾ ಡೆಮೋ ಎಂದು ಹೇಳಿ.",
     "sectorListVoice": "ಆರು ವಿಷಯಗಳು: ಪೋಷಕಾಂಶ ಕೊರತೆಗಳು, ನಿರ್ಜಲೀಕರಣ, ಅಪೌಷ್ಟಿಕತೆ, ರಕ್ತದೊತ್ತಡ, ಮಧುಮೇಹ ಮತ್ತು ರಕ್ತಹೀನತೆ. ನಿಮಗೆ ಬೇಕಾದ ವಿಷಯದ ಹೆಸರನ್ನು ಹೇಳಿ.",
     "dashboardAsk": "ನೀವು ಸ್ಕ್ಯಾನರ್ ತೆರೆಯಲು, ಇತಿಹಾಸ ನೋಡಲು ಅಥವಾ ಆರೋಗ್ಯ ವಿಷಯಗಳಿಗೆ ಮುಂದುವರಿಯಲು ಬಯಸುತ್ತೀರಾ? ಸ್ಕ್ಯಾನರ್, ಇತಿಹಾಸ ಅಥವಾ ನೆಕ್ಸ್ಟ್ ಎಂದು ಹೇಳಿ.",
-    "suggestionsAsk": "ಇಲ್ಲಿ ಆಹಾರ ಮತ್ತು ಜೀವನಶೈಲಿ ಸಲಹೆಗಳನ್ನು ನೋಡಬಹುದು. ವೈದ್ಯಕೀಯ ಮಾರ್ಗದರ್ಶನಕ್ಕೆ ಮುಂದುವರಿಯಲು ನೆಕ್ಸ್ಟ್, ಅಥವಾ ಹಿಂದೆ ಹೋಗಲು ಬ್ಯಾಕ್ ಎಂದು ಹೇಳಿ.",
+    "suggestionsAsk": "ಇಲ್ಲಿ ಆಹಾರ ಮತ್ತು ಜೀವನಶೈಲಿ ಸಲಹೆಗಳನ್ನು ನೋಡಬಹುದು. ನಿಮ್ಮ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ಗೆ ಮುಂದುವರಿಯಲು ನೆಕ್ಸ್ಟ್, ಅಥವಾ ದೈಹಿಕ ಆರೋಗ್ಯ ಮತ್ತು ಫಿಟ್‌ನೆಸ್‌ಗೆ ಹಿಂತಿರುಗಲು ಬ್ಯಾಕ್ ಎಂದು ಹೇಳಿ.",
     "doctorAsk": "ವೈದ್ಯರನ್ನು ಯಾವಾಗ ಸಂಪರ್ಕಿಸಬೇಕು ಎಂದು ಓದಿ. ವರದಿಗೆ ಮುಂದುವರಿಯಲು ನೆಕ್ಸ್ಟ್, ಅಥವಾ ಹಿಂದೆ ಹೋಗಲು ಬ್ಯಾಕ್ ಎಂದು ಹೇಳಿ.",
     "reportAsk": "ನಿಮ್ಮ ವರದಿಯನ್ನು ಇಲ್ಲಿ ನೋಡಬಹುದು. ಬೇಕಾದರೆ ಸೇವ್ ರಿಪೋರ್ಟ್ ಅಥವಾ ಡೌನ್‌ಲೋಡ್ ರಿಪೋರ್ಟ್ ಎಂದು ಹೇಳಿ, ಅಥವಾ ಹಿಂದೆ ಎಂದು ಹೇಳಿ.",
     "historyAsk": "ಇದು ನಿಮ್ಮ ಉಳಿಸಿದ ಇತಿಹಾಸ. ಸ್ಕ್ಯಾನರ್ ತೆರೆಯಲು ಸ್ಕ್ಯಾನರ್ ಎಂದು ಹೇಳಿ, ಅಥವಾ ಮುಂದುವರಿಯಲು ನೆಕ್ಸ್ಟ್ ಎಂದು ಹೇಳಿ.",
     "ttsLangUnavailable": "ಈ ಸಾಧನದಲ್ಲಿ {{language}} ಭಾಷೆಗೆ ಧ್ವನಿ ಲಭ್ಯವಿಲ್ಲ. ಉತ್ತರವನ್ನು ಇಲ್ಲಿ ಪಠ್ಯವಾಗಿ ತೋರಿಸಲಾಗುತ್ತಿದೆ.",
-    "readPage": "ಪುಟವನ್ನು ಗಟ್ಟಿಯಾಗಿ ಓದಿ"
+    "readPage": "ಪುಟವನ್ನು ಗಟ್ಟಿಯಾಗಿ ಓದಿ",
+    "explainFitness": "ಹಂತ 6, ದೈಹಿಕ ಆರೋಗ್ಯ ಮತ್ತು ಫಿಟ್‌ನೆಸ್. ಯೋಗ, ವ್ಯಾಯಾಮ ಅಥವಾ ಇತರ ಚಟುವಟಿಕೆಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ; ನಿಮ್ಮ ತೂಕವನ್ನು ಆಧರಿಸಿ ಪ್ರಯೋಜನಗಳು, ಮುನ್ನೆಚ್ಚರಿಕೆಗಳು, ಅವಧಿ ಮತ್ತು ಅಂದಾಜು ಕ್ಯಾಲೋರಿಗಳನ್ನು ನೋಡಿ, ನಂತರ ಆಹಾರ ಸಲಹೆಗಳಿಗೆ ಮುಂದುವರಿಸಿ.",
+    "howFitness": "ವಿಭಾಗ ಮತ್ತು ಮಟ್ಟವನ್ನು ಆಯ್ಕೆಮಾಡಿ, ಒಂದು ಚಟುವಟಿಕೆ ಮತ್ತು 5 ರಿಂದ 60 ನಿಮಿಷಗಳ ಅವಧಿಯನ್ನು ಆರಿಸಿ; ಕ್ಯಾಲೋರಿಗಳು ಮತ್ತು ವ್ಯಾಯಾಮದ ನಂತರದ ಆಹಾರವನ್ನು ಪರಿಶೀಲಿಸಿ. ಪ್ರಶ್ನೆಗಳಿಗೆ ಹಿಂತಿರುಗಿ ಅಥವಾ ಆಹಾರ ಸಲಹೆಗಳಿಗೆ ಮುಂದುವರಿಸಿ."
+  },
+  "fitness": {
+    "title": "ದೈಹಿಕ ಆರೋಗ್ಯ ಮತ್ತು ಫಿಟ್ನೆಸ್",
+    "subtitle": "ವೈಯಕ್ತಿಕ ಯೋಗ, ವ್ಯಾಯಾಮ, ದೈನಂದಿನ ಚಟುವಟಿಕೆಗಳು, ಕ್ಯಾಲರಿ ಅಂದಾಜು ಮತ್ತು ವ್ಯಾಯಾಮದ ನಂತರದ ಪೋಷಣೆ ಮಾರ್ಗದರ್ಶಿ.",
+    "safetyTitle": "ಮೊದಲು ಸುರಕ್ಷತೆ",
+    "safetyText": "ಇವು ಸಾಮಾನ್ಯ ಆರೋಗ್ಯ ಸಲಹೆಗಳು, ವೈದ್ಯಕೀಯ ಸಲಹೆಯಲ್ಲ. ನೋವು, ತಲೆಸುತ್ತು, ಎದೆಯ ಅಸ್ವಸ್ಥತೆ ಅಥವಾ ಉಸಿರಾಟದ ತೊಂದರೆ ಕಂಡರೆ ನಿಲ್ಲಿಸಿ. ಗರ್ಭಾವಸ್ಥೆ, ವೃದ್ಧಾಪ್ಯ, ಗಾಯ ಅಥವಾ ಯಾವುದೇ ಕಾಯಿಲೆ ಇದ್ದರೆ ಹೊಸ ವ್ಯಾಯಾಮ ಪ್ರಾರಂಭಿಸುವ ಮುನ್ನ ವೈದ್ಯರನ್ನು ಸಂಪರ್ಕಿಸಿ.",
+    "profileCalcTitle": "ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ಮತ್ತು ಗುರಿ",
+    "profileCalcText": "ಕ್ಯಾಲರಿಗಳನ್ನು ನಿಮ್ಮ ನೋಂದಾಯಿತ ಪ್ರೊಫೈಲ್ ಆಧಾರದ ಮೇಲೆ ಲೆಕ್ಕಹಾಕಲಾಗುತ್ತದೆ. BMI ಮತ್ತು ದೈನಂದಿನ ಕ್ಯಾಲರಿ ಅಂದಾಜಿಗೆ ಎತ್ತರ ಸೇರಿಸಿ.",
+    "age": "ವಯಸ್ಸು",
+    "weight": "ತೂಕ (ಕಿಲೋ)",
+    "height": "ಎತ್ತರ (ಸೆಂ.ಮೀ)",
+    "heightPlaceholder": "ತಿಳಿದಿದ್ದರೆ ನಮೂದಿಸಿ",
+    "fromProfile": "ಪ್ರೊಫೈಲ್‌ನಿಂದ",
+    "goal": "ಗುರಿ",
+    "activityLevel": "ದೈನಂದಿನ ಚಟುವಟಿಕೆ ಮಟ್ಟ",
+    "dietPreference": "ಆಹಾರ ಆಯ್ಕೆ",
+    "missingProfile": "ಕ್ಯಾಲರಿ ಲೆಕ್ಕಕ್ಕೆ ಪ್ರೊಫೈಲ್‌ನಲ್ಲಿ ವಯಸ್ಸು ಮತ್ತು ತೂಕ ನಮೂದಿಸಿ; ಎತ್ತರ ಸೇರಿಸಿದರೆ BMI ಮತ್ತು ದೈನಂದಿನ ಅಗತ್ಯವೂ ತೋರಿಸುತ್ತದೆ.",
+    "calorieTitle": "ಕ್ಯಾಲರಿ ಮತ್ತು ಪೋಷಣೆ ಅಂದಾಜು",
+    "bmr": "BMR (ವಿಶ್ರಾಂತಿ)",
+    "tdee": "ದೈನಂದಿನ ಅಗತ್ಯ (TDEE)",
+    "targetCalories": "ಗುರಿ ಕ್ಯಾಲರಿ",
+    "water": "ನೀರಿನ ಗುರಿ",
+    "bmi": "BMI",
+    "bmi_underweight": "ಕಡಿಮೆ ತೂಕ",
+    "bmi_normal": "ಸಾಮಾನ್ಯ",
+    "bmi_overweight": "ಹೆಚ್ಚು ತೂಕ",
+    "bmi_obese": "ಸ್ಥೂಲಕಾಯ",
+    "macros": "ಪೋಷಕಾಂಶ ಗುರಿಗಳು",
+    "protein": "ಪ್ರೋಟೀನ್",
+    "carbs": "ಕಾರ್ಬೋಹೈಡ್ರೇಟ್",
+    "fat": "ಕೊಬ್ಬು",
+    "calorieFormula": "ಅಂದಾಜು ಕ್ಯಾಲರಿ = MET × 3.5 × ತೂಕ (ಕಿಲೋ) ÷ 200 × ನಿಮಿಷಗಳು. ಇದು ಅಂದಾಜು ಮಾತ್ರ, ನಿಖರವಾದ ಅಳತೆಯಲ್ಲ.",
+    "calorieNote": "ಅಂದಾಜುಗಳು Mifflin-St Jeor (BMR) ಮತ್ತು MET ಸೂತ್ರಗಳನ್ನು ಆಧರಿಸಿವೆ. ಆರೋಗ್ಯ ಸ್ಥಿತಿ ಮತ್ತು ವೈದ್ಯಕೀಯ ಸಲಹೆಯಂತೆ ಅಗತ್ಯ ಬದಲಾಗಬಹುದು.",
+    "calorieExplain": "ಕ್ಯಾಲರಿ ವಿಧಾನ: MET × 3.5 × ತೂಕ (ಕಿಲೋ) ÷ 200 × ನಿಮಿಷಗಳು. ನೋಂದಾಯಿತ ತೂಕ ಮತ್ತು ಆಯ್ಕೆಮಾಡಿದ ಸಮಯದಿಂದ ಲೆಕ್ಕಹಾಕಲಾಗುತ್ತದೆ.",
+    "tab_yoga": "ಯೋಗ",
+    "tab_exercise": "ವ್ಯಾಯಾಮ",
+    "tab_other": "ಇತರ ಚಟುವಟಿಕೆಗಳು",
+    "yogaTitle": "ಯೋಗ",
+    "exerciseTitle": "ವ್ಯಾಯಾಮ",
+    "otherTitle": "ಇತರ ಚಟುವಟಿಕೆಗಳು",
+    "level": "ಮಟ್ಟ",
+    "group": "ಗುಂಪು",
+    "basic": "ಮೂಲಭೂತ",
+    "intermediate": "ಮಧ್ಯಮ",
+    "advanced": "ಮುಂದುವರಿದ",
+    "medium": "ಮಧ್ಯಮ",
+    "beginner": "ಆರಂಭಿಕ",
+    "gym": "ಜಿಮ್ ತರಬೇತಿ ಪಡೆದವರು",
+    "duration": "ಅವಧಿ (ನಿಮಿಷ)",
+    "durationLabel": "ಅವಧಿ",
+    "minutes": "ನಿಮಿಷ",
+    "selected": "ಆಯ್ಕೆಮಾಡಿದ",
+    "caloriesBurned": "ಅಂದಾಜು ಸುಟ್ಟ ಕ್ಯಾಲರಿ",
+    "needWeight": "ತೂಕ ಸೇರಿಸಿದರೆ ಕ್ಯಾಲರಿ ತೋರಿಸುತ್ತದೆ",
+    "intensity": "ತೀವ್ರತೆ",
+    "intensity_light": "ಹಗುರ",
+    "intensity_moderate": "ಮಧ್ಯಮ",
+    "intensity_vigorous": "ತೀವ್ರ",
+    "instructions": "ಮಾಡುವ ವಿಧಾನ",
+    "benefits": "ಪ್ರಯೋಜನಗಳು",
+    "precautions": "ಮುನ್ನೆಚ್ಚರಿಕೆಗಳು",
+    "defaultDesc": "ಸುರಕ್ಷಿತ ಚಟುವಟಿಕೆ ಆಯ್ಕೆ. ಆರಾಮದಾಯಕ ವೇಗ ಮತ್ತು ಸರಿಯಾದ ಭಂಗಿ ಪಾಲಿಸಿ.",
+    "defaultInstructions": "3-5 ನಿಮಿಷ ವಾರ್ಮ್-ಅಪ್ ಮಾಡಿ, ಸ್ಥಿರ ಉಸಿರಾಟದೊಂದಿಗೆ ಚಟುವಟಿಕೆ ಮಾಡಿ, ಕೊನೆಯಲ್ಲಿ ಕೂಲ್-ಡೌನ್/ಸ್ಟ್ರೆಚ್ ಮಾಡಿ.",
+    "defaultBenefits": "ಫಿಟ್ನೆಸ್, ಶಕ್ತಿ, ಮನಸ್ಥಿತಿ ಮತ್ತು ದೈನಂದಿನ ಚಲನೆಗೆ ಸಹಾಯಕ.",
+    "defaultPrecautions": "ನೋವು, ತಲೆಸುತ್ತು ಅಥವಾ ಉಸಿರಾಟದ ತೊಂದರೆ ಆದರೆ ನಿಲ್ಲಿಸಿ. ಕಾಯಿಲೆ ಇದ್ದರೆ ವೈದ್ಯರನ್ನು ಸಂಪರ್ಕಿಸಿ.",
+    "planTitle": "ವೈಯಕ್ತಿಕ ದೈನಂದಿನ ಫಿಟ್ನೆಸ್ ಯೋಜನೆ",
+    "planText": "ಗುರಿ, ವಯಸ್ಸು ಮತ್ತು ಚಟುವಟಿಕೆ ಮಟ್ಟ ಆಧಾರದ ಸರಳ ಯೋಜನೆ. ನಿಮ್ಮ ಸಾಮರ್ಥ್ಯಕ್ಕೆ ತಕ್ಕಂತೆ ಸಮಯ ಬದಲಿಸಿ.",
+    "planNote": "ಸಾಮಾನ್ಯ ಆರೋಗ್ಯ ಯೋಜನೆ ಮಾತ್ರ. ಕಾಯಿಲೆ, ಗರ್ಭಾವಸ್ಥೆ ಅಥವಾ ಗಾಯವಿದ್ದರೆ ವೈದ್ಯರ ಸಲಹೆ ಪಡೆಯಿರಿ.",
+    "postWorkoutTitle": "ವ್ಯಾಯಾಮದ ನಂತರದ ಆಹಾರ ಮತ್ತು ಪಾನೀಯ",
+    "postWorkoutText": "ನಿಮ್ಮ ಆಹಾರ ಆಯ್ಕೆಯ ಪ್ರಕಾರ ಆಯ್ಕೆಗಳು. ಪ್ರಮಾಣ ಮತ್ತು ಪೋಷಣೆ ಅಂದಾಜು ಉಲ್ಲೇಖ ಮೌಲ್ಯಗಳು.",
+    "hydrationTitle": "ನೀರು ಮತ್ತು ದ್ರವಗಳು",
+    "hydrationText": "ವ್ಯಾಯಾಮಕ್ಕೆ ಮುಂಚೆ ಮತ್ತು ನಂತರ ನೀರು ಕುಡಿಯಿರಿ. ದೀರ್ಘ ಅಥವಾ ಬೆವರುವ ಅವಧಿಯಲ್ಲಿ ದ್ರವ ಮತ್ತು ಹಗುರ ತಿಂಡಿ; ORS/ಎಲೆಕ್ಟ್ರೋಲೈಟ್ ಅಗತ್ಯವಿದ್ದಾಗ ಮಾತ್ರ.",
+    "foodSourceNote": "ಪೋಷಣೆ ಮೌಲ್ಯಗಳು USDA ಮತ್ತು ಸಾಮಾನ್ಯ ಭಾರತೀಯ ಆಹಾರ ಉಲ್ಲೇಖಗಳ ಅಂದಾಜುಗಳು; ನಿಮ್ಮ ಸ್ಥಿತಿಗೆ ಅನುಗುಣವಾಗಿ ಹೊಂದಿಸಿ.",
+    "goalMaintain": "ಆರೋಗ್ಯ ಕಾಪಾಡಿ",
+    "goalLose": "ತೂಕ ಕಡಿಮೆ ಮಾಡಿ",
+    "goalGain": "ತೂಕ ಹೆಚ್ಚಿಸಿ",
+    "goalFitness": "ಸಾಮಾನ್ಯ ಫಿಟ್ನೆಸ್",
+    "levelSedentary": "ಕಡಿಮೆ ಚಲನೆ",
+    "levelLight": "ಹಗುರ ಚಲನೆ",
+    "levelModerate": "ಮಧ್ಯಮ ಚಲನೆ",
+    "levelActive": "ಹೆಚ್ಚು ಚಲನೆ",
+    "veg": "ಸಸ್ಯಾಹಾರ",
+    "egg": "ಮೊಟ್ಟೆಯೊಂದಿಗೆ",
+    "nonveg": "ಮಾಂಸಾಹಾರ",
+    "foodMilkBanana": "Milk + banana",
+    "foodCurdFruit": "Curd + fruit",
+    "foodPaneerRoti": "Paneer + roti",
+    "foodDalRice": "Dal + rice",
+    "foodNutsDates": "Nuts + dates",
+    "foodButtermilk": "Buttermilk + roasted chana",
+    "foodBoiledEggs": "Boiled eggs + fruit",
+    "foodEggSandwich": "Egg sandwich",
+    "foodChickenRice": "Grilled chicken + rice",
+    "foodEggCurryRoti": "Egg curry + roti",
+    "foodFishMeal": "Fish + vegetables + rice",
+    "noteMilkBanana": "Good carbs and protein for recovery.",
+    "noteCurdFruit": "Light option with protein and fluids.",
+    "notePaneerRoti": "Higher protein vegetarian meal.",
+    "noteDalRice": "Balanced carbs and plant protein.",
+    "noteNutsDates": "Small energy-dense snack; watch portion.",
+    "noteButtermilk": "Hydrating light option.",
+    "noteBoiledEggs": "Protein-rich recovery snack.",
+    "noteEggSandwich": "Balanced post-workout meal.",
+    "noteChickenRice": "High-protein recovery meal.",
+    "noteEggCurryRoti": "Protein and carbs for recovery.",
+    "noteFishMeal": "Protein with balanced meal.",
+    "precMedical": "ಕಾಯಿಲೆ, ಗರ್ಭಾವಸ್ಥೆ ಅಥವಾ ಗಾಯವಿದ್ದರೆ ವೈದ್ಯರನ್ನು ಸಂಪರ್ಕಿಸಿ.",
+    "precWarmup": "ಮೊದಲು 3-5 ನಿಮಿಷ ವಾರ್ಮ್-ಅಪ್ ಮಾಡಿ.",
+    "precStopPain": "ನೋವು, ತಲೆಸುತ್ತು ಅಥವಾ ಉಸಿರಾಟದ ತೊಂದರೆ ಆದರೆ ತಕ್ಷಣ ನಿಲ್ಲಿಸಿ.",
+    "precHydrate": "ಸಾಕಷ್ಟು ನೀರು ಕುಡಿಯಿರಿ.",
+    "precBreathe": "ಉಸಿರು ಹಿಡಿಯಬೇಡಿ; ಸ್ಥಿರವಾಗಿ ಉಸಿರಾಡಿ.",
+    "items": {
+      "easy_pose": {
+        "name": "Easy Pose (Sukhasana)",
+        "desc": "Sit cross-legged with a straight spine and relaxed shoulders.",
+        "benefits": "Improves posture and calm breathing.",
+        "precautions": "Avoid if hip/knee pain; sit on a cushion.",
+        "instructions": "Sit comfortably, lengthen spine, rest hands on knees, breathe slowly for 5-10 minutes."
+      },
+      "neck_rolls": {
+        "name": "Neck Rolls",
+        "desc": "Gentle neck mobility movement.",
+        "benefits": "Relieves neck stiffness.",
+        "precautions": "Avoid fast circles if you have neck pain or dizziness.",
+        "instructions": "Sit tall and roll neck slowly in small circles."
+      },
+      "shoulder_rolls": {
+        "name": "Shoulder Rolls",
+        "desc": "Shoulder mobility warm-up.",
+        "benefits": "Reduces shoulder tension.",
+        "precautions": "Move gently if you have shoulder injury.",
+        "instructions": "Roll shoulders up, back and down slowly."
+      },
+      "cat_cow": {
+        "name": "Cat-Cow (Marjaryasana)",
+        "desc": "Spine mobility flow.",
+        "benefits": "Warms up back and improves flexibility.",
+        "precautions": "Avoid if severe back pain.",
+        "instructions": "On hands and knees, inhale arch gently, exhale round spine."
+      },
+      "mountain_pose": {
+        "name": "Mountain Pose (Tadasana)",
+        "desc": "Standing posture alignment.",
+        "benefits": "Improves posture and balance.",
+        "precautions": "Use support if balance is poor.",
+        "instructions": "Stand tall, feet grounded, shoulders relaxed, breathe evenly."
+      },
+      "child_pose": {
+        "name": "Child Pose (Balasana)",
+        "desc": "Resting forward fold.",
+        "benefits": "Relaxes back and hips.",
+        "precautions": "Avoid if knee pain or pregnancy discomfort.",
+        "instructions": "Kneel, fold forward, rest forehead and breathe gently."
+      },
+      "corpse_pose": {
+        "name": "Corpse Pose (Savasana)",
+        "desc": "Relaxation pose.",
+        "benefits": "Promotes relaxation and recovery.",
+        "precautions": "Get up slowly to avoid dizziness.",
+        "instructions": "Lie on back, relax body, breathe slowly."
+      },
+      "downward_dog": {
+        "name": "Downward Dog",
+        "desc": "Inverted V stretch.",
+        "benefits": "Stretches hamstrings, calves, shoulders.",
+        "precautions": "Avoid with wrist/shoulder pain or uncontrolled BP.",
+        "instructions": "Lift hips up and back, keep knees slightly bent if needed."
+      },
+      "warrior_1": {
+        "name": "Warrior I",
+        "desc": "Standing strength pose.",
+        "benefits": "Builds leg strength and focus.",
+        "precautions": "Avoid deep lunge with knee pain.",
+        "instructions": "Step one foot back, bend front knee, raise arms."
+      },
+      "warrior_2": {
+        "name": "Warrior II",
+        "desc": "Standing strength pose.",
+        "benefits": "Strengthens legs and hips.",
+        "precautions": "Keep knee over ankle; avoid if knee pain.",
+        "instructions": "Open hips/arms wide, bend front knee gently."
+      },
+      "warrior_3": {
+        "name": "Warrior III",
+        "desc": "Balance pose.",
+        "benefits": "Builds balance and core strength.",
+        "precautions": "Use wall support; avoid if dizzy.",
+        "instructions": "Balance on one leg, lean forward with control."
+      },
+      "tree_pose": {
+        "name": "Tree Pose (Vrikshasana)",
+        "desc": "Balance pose.",
+        "benefits": "Improves balance and concentration.",
+        "precautions": "Use support if needed.",
+        "instructions": "Stand on one leg, place other foot on calf/thigh (not knee)."
+      },
+      "bridge_pose": {
+        "name": "Bridge Pose",
+        "desc": "Gentle back/hip lift.",
+        "benefits": "Strengthens glutes and back.",
+        "precautions": "Avoid with neck/back injury.",
+        "instructions": "Lie on back, knees bent, lift hips gently."
+      },
+      "cobra_pose": {
+        "name": "Cobra Pose",
+        "desc": "Gentle back extension.",
+        "benefits": "Strengthens back and opens chest.",
+        "precautions": "Avoid deep bend with back pain.",
+        "instructions": "Lie on stomach, lift chest gently with elbows soft."
+      },
+      "surya_namaskar": {
+        "name": "Surya Namaskar",
+        "desc": "Sequence of yoga postures.",
+        "benefits": "Full-body warm-up and cardio benefit.",
+        "precautions": "Avoid if dizzy, pregnant without guidance, or in pain.",
+        "instructions": "Perform sequence slowly with breath; rest as needed."
+      },
+      "plank_pose": {
+        "name": "Plank Pose",
+        "desc": "Core hold.",
+        "benefits": "Strengthens core and shoulders.",
+        "precautions": "Avoid with wrist/shoulder/back pain.",
+        "instructions": "Hold straight line from head to heels, breathe."
+      },
+      "boat_pose": {
+        "name": "Boat Pose",
+        "desc": "Core strengthening pose.",
+        "benefits": "Strengthens abdominal muscles.",
+        "precautions": "Avoid with back pain.",
+        "instructions": "Sit, lift legs slightly, keep spine long."
+      },
+      "camel_pose": {
+        "name": "Camel Pose",
+        "desc": "Backbend pose.",
+        "benefits": "Improves chest/hip flexibility.",
+        "precautions": "Avoid with back pain or dizziness.",
+        "instructions": "Kneel and gently reach heels, keep neck comfortable."
+      },
+      "walking_easy": {
+        "name": "Easy Walking",
+        "desc": "Low-impact walk.",
+        "benefits": "Improves circulation and stamina.",
+        "precautions": "Wear comfortable shoes; avoid uneven ground.",
+        "instructions": "Walk at a comfortable pace where you can talk."
+      },
+      "march_in_place": {
+        "name": "March in Place",
+        "desc": "Low-impact cardio.",
+        "benefits": "Raises heart rate gently.",
+        "precautions": "Hold support if balance is poor.",
+        "instructions": "Lift knees gently while swinging arms."
+      },
+      "wall_pushups": {
+        "name": "Wall Push-ups",
+        "desc": "Beginner upper-body exercise.",
+        "benefits": "Strengthens chest and arms.",
+        "precautions": "Keep wrists comfortable.",
+        "instructions": "Hands on wall, lean in and push back slowly."
+      },
+      "chair_squats": {
+        "name": "Chair Squats",
+        "desc": "Beginner leg strength.",
+        "benefits": "Strengthens thighs and hips.",
+        "precautions": "Use chair support; avoid knee pain.",
+        "instructions": "Sit and stand slowly with control."
+      },
+      "seated_knee_raises": {
+        "name": "Seated Knee Raises",
+        "desc": "Seated core/hip movement.",
+        "benefits": "Gentle core activation.",
+        "precautions": "Sit upright and avoid fast movement.",
+        "instructions": "Sit tall and lift one knee at a time."
+      },
+      "step_ups": {
+        "name": "Step-ups",
+        "desc": "Leg/cardio exercise.",
+        "benefits": "Builds leg strength and balance.",
+        "precautions": "Use stable step; avoid knee pain.",
+        "instructions": "Step up and down slowly with control."
+      },
+      "glute_bridge": {
+        "name": "Glute Bridge",
+        "desc": "Hip strengthening.",
+        "benefits": "Strengthens glutes and lower back support.",
+        "precautions": "Avoid if back pain worsens.",
+        "instructions": "Lie on back, lift hips, squeeze glutes."
+      },
+      "bodyweight_squats": {
+        "name": "Bodyweight Squats",
+        "desc": "Lower-body strength.",
+        "benefits": "Strengthens legs and hips.",
+        "precautions": "Keep knees aligned; avoid deep squat if painful.",
+        "instructions": "Feet shoulder-width, sit back and stand."
+      },
+      "knee_pushups": {
+        "name": "Knee Push-ups",
+        "desc": "Modified push-up.",
+        "benefits": "Builds chest/arm strength.",
+        "precautions": "Keep core tight; avoid wrist pain.",
+        "instructions": "From knees, lower chest and push up."
+      },
+      "lunges": {
+        "name": "Lunges",
+        "desc": "Leg strength/balance.",
+        "benefits": "Strengthens legs and balance.",
+        "precautions": "Avoid if knee pain; use support.",
+        "instructions": "Step forward and lower with control."
+      },
+      "plank_hold": {
+        "name": "Plank Hold",
+        "desc": "Core stability.",
+        "benefits": "Strengthens core and posture.",
+        "precautions": "Stop if back/wrist pain.",
+        "instructions": "Hold a straight plank position."
+      },
+      "mountain_climbers": {
+        "name": "Mountain Climbers",
+        "desc": "Cardio/core exercise.",
+        "benefits": "Improves cardio and core strength.",
+        "precautions": "Avoid if wrist, shoulder, or knee pain.",
+        "instructions": "In plank, drive knees alternately at comfortable pace."
+      },
+      "treadmill_walk": {
+        "name": "Treadmill Walk",
+        "desc": "Gym cardio.",
+        "benefits": "Improves endurance and heart health.",
+        "precautions": "Start slow; use handrail if needed.",
+        "instructions": "Walk at steady pace with upright posture."
+      },
+      "stationary_bike": {
+        "name": "Stationary Bike",
+        "desc": "Low-impact cardio.",
+        "benefits": "Builds leg endurance.",
+        "precautions": "Adjust seat height; avoid knee pain.",
+        "instructions": "Cycle at steady resistance."
+      },
+      "lat_pulldown": {
+        "name": "Lat Pulldown",
+        "desc": "Back strength machine.",
+        "benefits": "Strengthens back and arms.",
+        "precautions": "Use light weight and controlled motion.",
+        "instructions": "Pull bar to chest slowly, release with control."
+      },
+      "seated_row": {
+        "name": "Seated Row",
+        "desc": "Back/arm strength.",
+        "benefits": "Improves posture and back strength.",
+        "precautions": "Keep back neutral.",
+        "instructions": "Pull handle toward torso, squeeze shoulder blades."
+      },
+      "leg_press": {
+        "name": "Leg Press",
+        "desc": "Leg strength machine.",
+        "benefits": "Strengthens legs and glutes.",
+        "precautions": "Do not lock knees; use safe weight.",
+        "instructions": "Press platform away with control."
+      },
+      "chest_press": {
+        "name": "Chest Press",
+        "desc": "Upper-body strength.",
+        "benefits": "Strengthens chest and arms.",
+        "precautions": "Use controlled weight; avoid shoulder pain.",
+        "instructions": "Press handles forward and return slowly."
+      },
+      "dumbbell_squats": {
+        "name": "Dumbbell Squats",
+        "desc": "Weighted squat.",
+        "benefits": "Builds lower-body strength.",
+        "precautions": "Keep spine neutral; start light.",
+        "instructions": "Hold light dumbbells, squat and stand safely."
+      },
+      "shoulder_press": {
+        "name": "Shoulder Press",
+        "desc": "Shoulder strength.",
+        "benefits": "Strengthens shoulders and arms.",
+        "precautions": "Avoid overhead press with shoulder pain.",
+        "instructions": "Press weights overhead slowly."
+      },
+      "deadlift_light": {
+        "name": "Light Deadlift",
+        "desc": "Hip hinge strength.",
+        "benefits": "Strengthens posterior chain.",
+        "precautions": "Use proper form and light weight; avoid back pain.",
+        "instructions": "Hinge hips back, keep spine neutral, lift with control."
+      },
+      "weighted_lunges": {
+        "name": "Weighted Lunges",
+        "desc": "Advanced leg strength.",
+        "benefits": "Builds strength and balance.",
+        "precautions": "Use light weights; avoid knee pain.",
+        "instructions": "Lunge with control while holding light weights."
+      },
+      "hiit_circuit": {
+        "name": "HIIT Circuit",
+        "desc": "High-intensity intervals.",
+        "benefits": "Improves cardio fitness in less time.",
+        "precautions": "Not for beginners with medical issues; rest as needed.",
+        "instructions": "Alternate short effort and rest intervals."
+      },
+      "walking": {
+        "name": "Walking",
+        "desc": "Daily activity.",
+        "benefits": "Supports heart health and mood.",
+        "precautions": "Wear comfortable footwear.",
+        "instructions": "Walk at easy to moderate pace."
+      },
+      "brisk_walking": {
+        "name": "Brisk Walking",
+        "desc": "Faster walk.",
+        "benefits": "Improves cardio fitness and calorie burn.",
+        "precautions": "Increase pace gradually.",
+        "instructions": "Walk fast enough to raise heart rate but still speak."
+      },
+      "jogging": {
+        "name": "Jogging",
+        "desc": "Light running.",
+        "benefits": "Improves endurance.",
+        "precautions": "Avoid if joint pain; use proper shoes.",
+        "instructions": "Jog at comfortable steady pace."
+      },
+      "running": {
+        "name": "Running",
+        "desc": "Higher-impact cardio.",
+        "benefits": "Burns calories and builds stamina.",
+        "precautions": "Avoid if injured or untrained; warm up well.",
+        "instructions": "Run at controlled pace with proper shoes."
+      },
+      "cycling": {
+        "name": "Cycling",
+        "desc": "Cycling activity.",
+        "benefits": "Low-impact cardio and leg strength.",
+        "precautions": "Use helmet outdoors; adjust seat.",
+        "instructions": "Cycle at steady pace."
+      },
+      "skipping": {
+        "name": "Skipping Rope",
+        "desc": "Jump rope cardio.",
+        "benefits": "High calorie burn and coordination.",
+        "precautions": "Avoid if joint pain or dizziness.",
+        "instructions": "Skip in short intervals with rest."
+      },
+      "dancing": {
+        "name": "Dancing",
+        "desc": "Fun cardio activity.",
+        "benefits": "Improves mood, coordination, fitness.",
+        "precautions": "Clear space and wear safe footwear.",
+        "instructions": "Dance continuously at comfortable intensity."
+      },
+      "stretching": {
+        "name": "Stretching",
+        "desc": "Mobility routine.",
+        "benefits": "Improves flexibility and reduces stiffness.",
+        "precautions": "Do not bounce; stretch gently.",
+        "instructions": "Hold gentle stretches with slow breathing."
+      },
+      "household_work": {
+        "name": "Household Work",
+        "desc": "Active daily chores.",
+        "benefits": "Increases daily movement and energy use.",
+        "precautions": "Use safe lifting posture.",
+        "instructions": "Do chores like sweeping/mopping at steady pace."
+      },
+      "gardening": {
+        "name": "Gardening",
+        "desc": "Outdoor activity.",
+        "benefits": "Light movement and stress relief.",
+        "precautions": "Avoid overexertion in heat.",
+        "instructions": "Do digging/planting/watering with breaks."
+      },
+      "stair_climbing": {
+        "name": "Stair Climbing",
+        "desc": "Cardio activity.",
+        "benefits": "Builds leg strength and stamina.",
+        "precautions": "Use handrail; avoid if knee pain or dizziness.",
+        "instructions": "Climb stairs steadily and rest as needed."
+      }
+    },
+    "backAssessment": "ಪ್ರಶ್ನೆಗಳಿಗೆ ಹಿಂದೆ ಹೋಗಿ",
+    "continueDiet": "ಆಹಾರ ಸಲಹೆಗಳಿಗೆ ಮುಂದುವರಿಸಿ",
+    "personalTitle": "ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ಆಧಾರಿತ ವೈಯಕ್ತೀಕರಣ",
+    "personalText": "ನಿಮ್ಮ ವಯಸ್ಸು, ತೂಕ, ಲಿಂಗ, ಆರೋಗ್ಯ ಇತಿಹಾಸ ಮತ್ತು ಆಹಾರ ಆದ್ಯತೆಗಳು ಹಿಂದಿನ ಹಂತಗಳಿಂದ ತೆಗೆದುಕೊಳ್ಳಲಾಗಿದೆ. ಐಚ್ಛಿಕ ಎತ್ತರ ಮತ್ತು ಫಿಟ್‌ನೆಸ್ ವಿವರಗಳನ್ನು ಈ ಹಂತಕ್ಕಾಗಿ ಮಾತ್ರ ಉಳಿಸಲಾಗುತ್ತದೆ.",
+    "genderNotSpecified": "ನಿರ್ದಿಷ್ಟಪಡಿಸಲಾಗಿಲ್ಲ",
+    "healthFocus": "ಪ್ರಶ್ನಾವಳಿಯಿಂದ ಆರೋಗ್ಯ ವಿಷಯ",
+    "healthFocusNone": "ಸಾಮಾನ್ಯ ಆರೋಗ್ಯ",
+    "dietFromProfile": "ಆಹಾರ ಆದ್ಯತೆ",
+    "durationPicker": "ಚಟುವಟಿಕೆಯ ಅವಧಿಯನ್ನು ಆಯ್ಕೆಮಾಡಿ",
+    "weightFromProfile": "ನಿಮ್ಮ ನೋಂದಣಿಯಿಂದ — ತೂಕ ಬದಲಾದರೆ ಮಾತ್ರ ಬದಲಾಯಿಸಿ",
+    "weightEdited": "ಕ್ಯಾಲೋರಿ ಅಂದಾಜಿಗೆ ನಿಮ್ಮ ನವೀಕರಿಸಿದ ತೂಕ ಬಳಸಲಾಗುತ್ತಿದೆ",
+    "musclesTitle": "ಒಳಗೊಂಡ ಸ್ನಾಯುಗಳು",
+    "sets": "ಸೆಟ್‌ಗಳು",
+    "reps": "ಪುನರಾವರ್ತನೆಗಳು",
+    "rest": "ಸೆಟ್‌ಗಳ ನಡುವೆ ವಿಶ್ರಾಂತಿ",
+    "seconds": "ಸೆಕೆಂಡು",
+    "muscleGroups": {
+      "chest": "ಎದೆ",
+      "shoulders": "ಭುಜ",
+      "back": "ಬೆನ್ನು",
+      "arms": "ತೋಳುಗಳು",
+      "core": "ಹೊಟ್ಟೆ ಮತ್ತು ಮಧ್ಯಭಾಗ",
+      "glutes": "ಪೃಷ್ಠ",
+      "quads": "ತೊಡೆಯ ಮುಂಭಾಗ",
+      "hamstrings": "ತೊಡೆಯ ಹಿಂಭಾಗ",
+      "calves": "ಕರಳು",
+      "legs": "ಕಾಲುಗಳು",
+      "hips": "ಸೊಂಟ",
+      "fullBody": "ಇಡೀ ದೇಹ"
+    },
+    "healthNotes": {
+      "deficiencies": "ಸೌಮ್ಯವಾದ ಚಟುವಟಿಕೆ ಮಾಡಿ ಮತ್ತು ನಿಮ್ಮ ಆಹಾರ ಯೋಜನೆಯ ಪ್ರೋಟೀನ್ ಸಮೃದ್ಧ ತಿಂಡಿಯನ್ನು ವ್ಯಾಯಾಮದ ನಂತರ ಸೇವಿಸಿ.",
+      "dehydration": "ಚಟುವಟಿಕೆಗೆ ಮುಂಚೆ, ಸಮಯದಲ್ಲಿ ಮತ್ತು ನಂತರ ನೀರು ಕುಡಿಯಿರಿ; ಬಿಸಿಲಿನಲ್ಲಿ ದೀರ್ಘ ತೀವ್ರ ವ್ಯಾಯಾಮ ನಿವರಿಸಿ.",
+      "malnutrition": "ಚಿಕ್ಕ, ಕಡಿಮೆ ಪರಿಣಾಮದ ಅವಧಿಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ ಮತ್ತು ನಿಯಮಿತ ಊಟ ಹಾಗೂ ವ್ಯಾಯಾಮದ ನಂತರದ ಪೋಷಣೆಗೆ ಆದ್ಯತೆ ನೀಡಿ.",
+      "bloodPressure": "ನಡಿಗೆ, ಸೌಮ್ಯ ಯೋಗ ಮತ್ತು ಹಗುರ ಚಟುವಟಿಕೆಗೆ ಆದ್ಯತೆ ನೀಡಿ; ಭಾರ ಎತ್ತುವುದು, ಉಸಿರು ಹಿಡಿಯುವುದು ಮತ್ತು ಇದ್ದಕ್ಕಿದ್ದಂತೆ ತೀವ್ರ ಶ್ರಮ ನಿವರಿಸಿ.",
+      "diabetes": "ಚಟುವಟಿಕೆಯನ್ನು ನಿಯಮಿತ ಊಟ ಮತ್ತು ನೀರಿನೊಂದಿಗೆ ಸಂಯೋಜಿಸಿ; ವೈದ್ಯರ ಸಲಹೆಯಂತೆ ರಕ್ತದ ಸಕ್ಕರೆ ಪರಿಶೀಲಿಸಿ ಮತ್ತು ತ್ವರಿತ ಕಾರ್ಬೋಹೈಡ್ರೇಟ್ ಮೂಲವನ್ನು ಜೊತೆಯಲ್ಲಿಟ್ಟುಕೊಳ್ಳಿ.",
+      "anaemia": "ಚಿಕ್ಕ, ಕಡಿಮೆ ಪರಿಣಾಮದ ಅವಧಿಗಳಿಂದ ಪ್ರಾರಂಭಿಸಿ; ತಲೆಸುತ್ತು ಅಥವಾ ಅಸಾಧಾರಣ ಉಸಿರಾಟದ ತೊಂದರೆ ಕಂಡರೆ ವಿಶ್ರಾಂತಿ ಪಡೆಯಿರಿ."
+    }
   }
 }

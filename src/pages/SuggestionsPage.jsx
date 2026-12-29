@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import {
   Activity, Apple, Baby, CalendarClock, Carrot, CheckCircle2, Coffee, Droplets, Egg, Fish,
   Gauge, HeartHandshake, HeartPulse, Info, Leaf, Milk, Moon, MoonStar, Nut, Scale, Salad,
@@ -548,9 +548,12 @@ export default function SuggestionsPage() {
         </div>
       </section>
 
-      <div className="flex flex-wrap justify-between gap-3">
-        <BackButton onClick={() => navigate('/assessment')} label={t('suggestions.backAssessment')} />
-        <NextButton onClick={() => navigate('/doctor')} label={t('suggestions.nextDoctor')} />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <BackButton onClick={() => navigate('/fitness')} label={t('suggestions.backFitness')} />
+        <div className="flex flex-wrap items-center gap-3">
+          <Link to="/doctor" className="btn-ghost text-xs">{t('suggestions.doctorLink')}</Link>
+          <NextButton onClick={() => navigate('/dashboard')} label={t('suggestions.continueDashboard')} />
+        </div>
       </div>
     </div>
   );

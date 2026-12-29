@@ -12,6 +12,7 @@ import SuggestionsPage from './pages/SuggestionsPage';
 import DoctorPage from './pages/DoctorPage';
 import ReportPage from './pages/ReportPage';
 import HistoryPage from './pages/HistoryPage';
+import FitnessPage from './pages/FitnessPage';
 import NotFoundPage from './pages/NotFoundPage';
 
 function Protected({ children }) {
@@ -31,6 +32,10 @@ export default function App() {
         <Route
           path="/scanner"
           element={<Protected><ScannerPage /></Protected>}
+        />
+        <Route
+          path="/fitness"
+          element={<Protected><FitnessPage /></Protected>}
         />
         <Route
           path="/sectors"

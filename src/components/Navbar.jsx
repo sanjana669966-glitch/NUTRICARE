@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { Activity, ArrowUpRight, FileText, History, LayoutDashboard, LogOut, Menu, ScanLine, X } from 'lucide-react';
+import { Activity, ArrowUpRight, Dumbbell, FileText, History, LayoutDashboard, LogOut, Menu, ScanLine, X } from 'lucide-react';
 import LanguageSelector from './LanguageSelector';
 import { useTranslation } from '../hooks/useTranslation';
 import { useApp } from '../hooks/useApp';
@@ -9,6 +9,7 @@ import { cn } from '../utils/helpers';
 const LINKS = [
   { path: '/dashboard', key: 'nav.dashboard', icon: LayoutDashboard },
   { path: '/scanner', key: 'nav.scanner', icon: ScanLine },
+  { path: '/fitness', key: 'nav.fitness', icon: Dumbbell },
   { path: '/sectors', key: 'nav.sectors', icon: Activity },
   { path: '/history', key: 'nav.history', icon: History },
   { path: '/report', key: 'nav.report', icon: FileText },

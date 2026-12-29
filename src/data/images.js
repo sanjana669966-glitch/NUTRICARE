@@ -7,6 +7,7 @@ import sectorMalnutrition from '../assets/sector-malnutrition.svg';
 import sectorPressure from '../assets/sector-pressure.svg';
 import sectorDiabetes from '../assets/sector-diabetes.svg';
 import sectorAnaemia from '../assets/sector-anaemia.svg';
+import yogaFallback from '../assets/yoga-fallback.svg';
 
 // Photographs are verified Unsplash CDN URLs. Every image component also has a
 // local SVG fallback, so the interface never shows a broken image.
@@ -24,6 +25,7 @@ export const IMAGES = {
   yoga: 'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?w=1000&q=85',
   clinic: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=1000&q=85',
   scanFallback,
+  yogaFallback,
 };
 
 export const SECTOR_IMAGES = {
